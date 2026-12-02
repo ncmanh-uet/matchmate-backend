@@ -1,6 +1,6 @@
 # Architecture Phase 2 - MatchMate
 
-Tài liệu đề xuất ngày 15/11/2026, dựa trên code hiện tại và chín PDF bài giảng trong thư mục này. **Chỉ là thiết kế đề xuất; chưa triển khai thay đổi code, schema hay hạ tầng.**
+Bộ tài liệu lưu đề xuất ngày 15/11/2026, dựa trên code ở thời điểm khảo sát và chín PDF bài giảng. [Kiến trúc hiện hành](../kien-truc.md) và [bàn giao Member 3](../Implementation/phase3-member3.md) ghi phần tích hợp vào `src/` ngày 02/12/2026.
 
 ## Thứ tự đọc
 

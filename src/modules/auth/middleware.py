@@ -19,7 +19,7 @@ class JwtMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: RequestResponseEndpoint,
     ) -> Response:
-        request.state.request_id = uuid4().hex
+        request.state.request_id = getattr(request.state, "request_id", None) or uuid4().hex
         request.state.principal = None
 
         def unauthorized() -> Response:

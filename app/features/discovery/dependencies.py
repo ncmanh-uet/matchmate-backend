@@ -1,1 +1,0 @@
-from app.composition import provide_discovery_service as provide_discovery_service

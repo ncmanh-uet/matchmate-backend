@@ -1,23 +1,19 @@
-"""Check business layers, private imports and cycles between feature modules."""
+"""Kiểm quy tắc import giữa các lớp và module trong src."""
 
 import ast
 from pathlib import Path
 
 FRAMEWORKS = {"fastapi", "starlette", "pydantic", "sqlalchemy", "sqlite3"}
-MODULE_PREFIXES = (("app", "features"), ("src", "modules"))
-PUBLIC_MODULE_FILES = {"contracts", "schemas", "records"}
-INFRASTRUCTURE = (
-    "app.db",
-    "app.api",
+DATA_MODULES = {
     "src.common.database",
     "src.common.db_errors",
     "src.common.db_types",
     "src.common.model_registry",
     "src.common.unit_of_work",
-    "src.common.dependencies",
-    "src.common.error_handlers",
-    "src.common.schemas",
-)
+}
+HTTP_MODULES = {"src.common.dependencies", "src.common.error_handlers", "src.common.schemas"}
+BUSINESS_MODULES = {"src.common.enums", "src.common.records", "src.common.ports"}
+PUBLIC_MODULE_FILES = {"records", "schemas"}
 
 
 def imports(tree, module, is_package):
@@ -28,7 +24,7 @@ def imports(tree, module, is_package):
         elif isinstance(node, ast.ImportFrom):
             prefix = package[: len(package) - node.level + 1] if node.level else []
             base = ".".join([*prefix, *node.module.split(".")]) if node.module else ".".join(prefix)
-            if not (feature(base) is not None and len(base.split(".")) == 3):
+            if feature(base) is None or len(base.split(".")) != 3:
                 yield base
             for alias in node.names:
                 yield f"{base}.{alias.name}"
@@ -36,80 +32,58 @@ def imports(tree, module, is_package):
 
 def feature(module):
     parts = module.split(".")
-    return parts[2] if len(parts) >= 3 and tuple(parts[:2]) in MODULE_PREFIXES else None
+    return parts[2] if len(parts) >= 3 and parts[:2] == ["src", "modules"] else None
 
 
 def violations(root: Path) -> list[str]:
     errors = []
     graph: dict[str, set[str]] = {}
-    paths = sorted([*(root / "app").rglob("*.py"), *(root / "src").rglob("*.py")])
-    for path in paths:
-        parts = path.relative_to(root).with_suffix("").parts
+    for path in sorted((root / "src").rglob("*.py")):
+        relative = path.relative_to(root)
+        parts = relative.with_suffix("").parts
         module = ".".join(parts)
         is_package = path.name == "__init__.py"
         if is_package:
             module = module.removesuffix(".__init__")
         owner = feature(module)
-        layered = parts[:2] == ("src", "modules")
-        layer = parts[3] if layered and len(parts) > 3 else None
+        layer = parts[3] if owner and len(parts) > 3 else None
         if owner:
             graph.setdefault(owner, set())
-        business = (
-            module.startswith("app.domain.")
-            or module in {"src.common.enums", "src.common.records", "src.common.ports"}
-            or path.name.endswith(("service.py", "contracts.py", "strategy.py"))
-            or (owner is not None and any(p in ("domain", "application") for p in path.parts))
-            or layer in {"services", "rules", "records"}
-        )
+        business = module in BUSINESS_MODULES or layer in {"services", "rules", "records"}
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for target in set(imports(tree, module, is_package)):
+            package = target.split(".")[0]
+            data_import = package in {"sqlalchemy", "sqlite3"} or target.startswith(
+                tuple(DATA_MODULES)
+            )
             if business and (
-                target.split(".")[0] in FRAMEWORKS or target.startswith(INFRASTRUCTURE)
+                package in FRAMEWORKS or target.startswith(tuple(DATA_MODULES | HTTP_MODULES))
             ):
-                errors.append(f"{path.relative_to(root)}: business layer imports {target}")
+                errors.append(f"{relative}: business layer imports {target}")
+            if layer == "routers" and data_import:
+                errors.append(f"{relative}: router imports data layer {target}")
+
             other = feature(target)
             if other is None:
                 continue
             tail = target.split(".")[3:]
-            if owner and tail and tail[0] == "models":
-                data_layer = layer == "repositories" or (
-                    not layered and path.stem.endswith(("repository", "reader", "writer"))
-                )
-                if not data_layer:
-                    errors.append(f"{path.relative_to(root)}: imports ORM model {target}")
-                # Table ownership does not create a dependency on another module's services.
+            target_layer = tail[0] if tail else None
+            if owner and target_layer == "models":
+                if layer != "repositories":
+                    errors.append(f"{relative}: imports ORM model {target}")
+                # SQL joins depend on the schema, outside the graph of business modules.
                 continue
             if owner and other != owner:
                 graph[owner].add(other)
-                wires_repository = (
-                    layer == "dependencies"
-                    and tail
-                    and tail[0] in {"repositories", "venue_reader", "matching_request_writer"}
-                )
-                if not tail or (tail[0] not in PUBLIC_MODULE_FILES and not wires_repository):
-                    errors.append(
-                        f"{path.relative_to(root)}: imports private adapter/module {target}"
-                    )
-            if owner == other and tail and layered:
-                if layer == "routers" and tail[0] in {"repositories", "models"}:
-                    errors.append(f"{path.relative_to(root)}: router imports data layer {target}")
-                if layer == "repositories" and tail[0] in {"services", "routers", "dependencies"}:
-                    errors.append(
-                        f"{path.relative_to(root)}: repository imports upper layer {target}"
-                    )
-            if (
-                business
-                and tail
-                and (
-                    tail[0] in {"infrastructure", "schemas", "router", "routers", "dependencies"}
-                    or tail[0].endswith(
-                        ("repository", "router", "dependencies", "schemas", "reader", "writer")
-                    )
-                )
-            ):
-                errors.append(
-                    f"{path.relative_to(root)}: business layer imports implementation {target}"
-                )
+                wires_repository = layer == "dependencies" and target_layer == "repositories"
+                if target_layer not in PUBLIC_MODULE_FILES and not wires_repository:
+                    errors.append(f"{relative}: imports private module {target}")
+            if layer == "routers" and target_layer == "repositories":
+                errors.append(f"{relative}: router imports data layer {target}")
+            if layer == "repositories" and target_layer in {"services", "routers", "dependencies"}:
+                errors.append(f"{relative}: repository imports upper layer {target}")
+            if business and target_layer in {"schemas", "routers", "dependencies"}:
+                errors.append(f"{relative}: business layer imports upper layer {target}")
 
     visited = set()
     active = []

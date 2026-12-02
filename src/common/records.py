@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Generic, TypeVar
 
 from src.common.enums import (
     DisplayStatus,
@@ -77,3 +78,50 @@ class PlayerSummary:
     display_name: str
     skill_level: int
     gender: Gender
+
+
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class Page(Generic[T]):
+    items: list[T]
+    total: int
+    limit: int
+    offset: int
+
+
+@dataclass(frozen=True)
+class VenueSummary:
+    id: int
+    name: str
+    address: str
+    district_code: str
+    is_active: bool
+
+
+@dataclass(frozen=True)
+class SessionRecord:
+    id: int
+    host: PlayerSummary
+    venue: VenueSummary
+
+    title: str
+    notes: str
+
+    starts_at: datetime
+    ends_at: datetime
+
+    play_type: PlayType
+    fee_male_vnd: int
+    fee_female_vnd: int
+
+    min_level: int
+    max_level: int
+    gender_policy: GenderPolicy
+    status: SessionStatus
+
+    capacity: int
+    accepted_count: int
+    remaining_capacity: int
+    display_status: DisplayStatus

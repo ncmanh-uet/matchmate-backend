@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select
 
-from app import composition
 from src.common.errors import DatabaseBusyError
 from src.common.model_registry import (
     MatchingRequestModel,
@@ -15,6 +14,7 @@ from src.common.model_registry import (
     UserModel,
 )
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.discovery import dependencies as discovery_dependencies
 from src.modules.sessions import dependencies as session_dependencies
 from src.modules.sessions.repositories.participations import SqlAlchemyParticipationRepository
 
@@ -59,7 +59,7 @@ def test_display_status_agrees_across_list_detail_and_participation(
             )
         )
     clock = SimpleNamespace(now=lambda: now)
-    for module in (composition, session_dependencies):
+    for module in (discovery_dependencies, session_dependencies):
         monkeypatch.setattr(module, "SystemClock", lambda: clock)
     host = auth_headers(game_data["host"])
     listed = client.get("/sessions", params={"host_me": "true"}, headers=host)

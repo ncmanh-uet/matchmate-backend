@@ -5,7 +5,6 @@ from sqlalchemy import exists, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.features.discovery.contracts import PlayerSummary, SessionRecord, VenueRecord
 from src.common.db_errors import is_unique_violation
 from src.common.enums import (
     Gender,
@@ -15,7 +14,13 @@ from src.common.enums import (
     SessionStatus,
 )
 from src.common.errors import DomainError
-from src.common.records import Participation, compute_display_status
+from src.common.records import (
+    Participation,
+    PlayerSummary,
+    SessionRecord,
+    VenueSummary,
+    compute_display_status,
+)
 from src.common.records import Session as Game
 from src.modules.auth.models import UserModel
 from src.modules.catalog.models import VenueModel
@@ -194,7 +199,7 @@ class SqlAlchemyParticipationRepository:
         summary = SessionRecord(
             id=game.id,
             host=to_player(host),
-            venue=VenueRecord(
+            venue=VenueSummary(
                 venue.id, venue.name, venue.address, venue.district_code, venue.is_active
             ),
             title=game.title,

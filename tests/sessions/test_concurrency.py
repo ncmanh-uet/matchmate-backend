@@ -8,19 +8,16 @@ from threading import Barrier, Event
 import pytest
 from sqlalchemy import event, select
 
-from app.features.catalog.infrastructure.venue_reader import (
-    SqlAlchemyVenueReader,
-    SqlAlchemyVenueStatusReader,
-)
-from app.features.matching.infrastructure.matching_request_writer import (
-    SqlAlchemyMatchingRequestWriter,
-)
 from src.common.database import create_db_engine, create_session_factory
 from src.common.errors import DatabaseBusyError, DomainError
 from src.common.model_registry import ParticipationModel, SessionModel
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
 from src.modules.auth.repositories.users import lock_user
+from src.modules.catalog.repositories.venues import VenueRepository
+from src.modules.matching.repositories.closures import (
+    SqlAlchemyMatchingRequestWriter,
+)
 from src.modules.sessions.repositories.details import SqlAlchemySessionDetailReader
 from src.modules.sessions.repositories.sessions import SqlAlchemySessionRepository, lock_session
 from src.modules.sessions.services.sessions import SessionService
@@ -148,11 +145,11 @@ def test_approval_against_session_cancellation(
             uow,
             SqlAlchemySessionRepository(lambda: uow.session),
             SqlAlchemySessionDetailReader(
-                lambda: uow.session, SqlAlchemyVenueReader(lambda: uow.session)
+                lambda: uow.session, VenueRepository(lambda: uow.session)
             ),
             SqlAlchemyPlayerProfileReader(lambda: uow.session),
             clock,
-            SqlAlchemyVenueStatusReader(lambda: uow.session),
+            VenueRepository(lambda: uow.session),
             SqlAlchemyMatchingRequestWriter(lambda: uow.session),
             lock_session=partial(lock_session, uow),
             lock_user=partial(lock_user, uow),

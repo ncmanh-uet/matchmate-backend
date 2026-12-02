@@ -4,14 +4,11 @@ import pytest
 from sqlalchemy import event, update
 from sqlalchemy.exc import OperationalError
 
-from app.features.catalog.contracts import VenueSummary
-from app.features.catalog.venue_reader import (
-    SqlAlchemyVenueReader,
-    SqlAlchemyVenueStatusReader,
-)
 from src.common.errors import DatabaseBusyError
 from src.common.model_registry import VenueModel
+from src.common.records import VenueSummary
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.catalog.repositories.venues import VenueRepository
 
 
 @pytest.fixture
@@ -36,7 +33,7 @@ def test_status_distinguishes_active_inactive_and_missing(
     db_session_factory, venues, venue_id, expected
 ):
     uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
-    reader = SqlAlchemyVenueStatusReader(lambda: uow.session)
+    reader = VenueRepository(lambda: uow.session)
     with uow.read():
         assert reader.is_active(venue_id) is expected
 
@@ -54,7 +51,7 @@ def test_summary_returns_dto_or_none_after_transaction_ends(
     db_session_factory, venues, venue_id, expected
 ):
     uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
-    reader = SqlAlchemyVenueReader(lambda: uow.session)
+    reader = VenueRepository(lambda: uow.session)
     with uow.read():
         summary = reader.get_by_id(venue_id)
     assert summary == expected
@@ -64,7 +61,7 @@ def test_empty_batch_does_not_access_session():
     def unexpected_session():
         pytest.fail("An empty batch must not access the database")
 
-    assert SqlAlchemyVenueReader(unexpected_session).get_by_ids([]) == {}
+    assert VenueRepository(unexpected_session).get_by_ids([]) == {}
 
 
 def test_large_batch_deduplicates_ids_and_limits_query_parameters(db_session_factory, db_engine):
@@ -88,7 +85,7 @@ def test_large_batch_deduplicates_ids_and_limits_query_parameters(db_session_fac
 
     event.listen(db_engine, "before_cursor_execute", capture_query)
     uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
-    reader = SqlAlchemyVenueReader(lambda: uow.session)
+    reader = VenueRepository(lambda: uow.session)
     try:
         with uow.read():
             summaries = reader.get_by_ids([*range(1, 1002), 9999, 1, 2, 9999])
@@ -107,8 +104,8 @@ def test_large_batch_deduplicates_ids_and_limits_query_parameters(db_session_fac
 
 def test_readers_share_callers_transaction_without_committing(db_session_factory, venues):
     uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
-    status_reader = SqlAlchemyVenueStatusReader(lambda: uow.session)
-    reader = SqlAlchemyVenueReader(lambda: uow.session)
+    status_reader = VenueRepository(lambda: uow.session)
+    reader = VenueRepository(lambda: uow.session)
     with uow.write():
         uow.session.execute(
             update(VenueModel).where(VenueModel.id == 1).values(name="Chưa commit", is_active=False)
@@ -146,7 +143,7 @@ def test_batch_maps_existing_ids_without_changing_input(
     db_session_factory, venues, venue_ids, expected
 ):
     uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
-    reader = SqlAlchemyVenueReader(lambda: uow.session)
+    reader = VenueRepository(lambda: uow.session)
     original_ids = venue_ids.copy()
     with uow.read():
         summaries = reader.get_by_ids(venue_ids)
@@ -157,9 +154,9 @@ def test_batch_maps_existing_ids_without_changing_input(
 @pytest.mark.parametrize(
     ("reader_class", "method", "argument"),
     [
-        (SqlAlchemyVenueStatusReader, "is_active", 1),
-        (SqlAlchemyVenueReader, "get_by_id", 1),
-        (SqlAlchemyVenueReader, "get_by_ids", [1]),
+        (VenueRepository, "is_active", 1),
+        (VenueRepository, "get_by_id", 1),
+        (VenueRepository, "get_by_ids", [1]),
     ],
     ids=["status", "single-summary", "batch-summary"],
 )
@@ -179,9 +176,9 @@ def test_readers_require_callers_active_uow(
 @pytest.mark.parametrize(
     ("reader_class", "method", "argument", "fail_on_query"),
     [
-        (SqlAlchemyVenueStatusReader, "is_active", 1, 1),
-        (SqlAlchemyVenueReader, "get_by_id", 1, 1),
-        (SqlAlchemyVenueReader, "get_by_ids", list(range(1, 502)), 2),
+        (VenueRepository, "is_active", 1, 1),
+        (VenueRepository, "get_by_id", 1, 1),
+        (VenueRepository, "get_by_ids", list(range(1, 502)), 2),
     ],
     ids=["status", "single-summary", "batch-second-query"],
 )

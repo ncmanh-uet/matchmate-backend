@@ -3,8 +3,10 @@ from datetime import timedelta
 import pytest
 from pydantic import ValidationError
 
-from app.features.discovery.schemas import SessionQuery, SessionSummary, VenueQuery
-from app.features.matching.schemas import (
+from src.common.schemas import SessionSummary
+from src.modules.catalog.schemas import VenueQuery
+from src.modules.discovery.schemas import SessionQuery
+from src.modules.matching.schemas import (
     CreateMatchingRequest,
     MatchingRequestSelf,
     MatchingResult,

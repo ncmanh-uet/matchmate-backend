@@ -2,9 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from app.features.discovery.contracts import PlayerSummary, SessionRecord
 from src.common.enums import Gender, ParticipationStatus, SkillLevel
-from src.common.records import Participation
+from src.common.records import Participation, PlayerSummary, SessionRecord
 
 
 @dataclass(frozen=True)

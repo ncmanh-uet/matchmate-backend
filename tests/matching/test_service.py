@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -6,16 +7,19 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy import select
 
-from app.features.catalog.venue_reader import SqlAlchemyVenueStatusReader
-from app.features.matching.contracts import CreateMatchingInput
-from app.features.matching.repository import SqlAlchemyMatchingRepository
-from app.features.matching.service import MatchingService
-from app.features.matching.strategy import find_group
+from src.common import http_telemetry
 from src.common.enums import Gender, GenderPolicy, PlayType, rank_to_skill
 from src.common.errors import DatabaseBusyError, DomainError
 from src.common.model_registry import MatchingRequestModel, UserModel, VenueModel
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
+from src.modules.auth.repositories.users import lock_user
+from src.modules.catalog.repositories.venues import VenueRepository
+from src.modules.matching import dependencies as matching_dependencies
+from src.modules.matching import rules
+from src.modules.matching.records import CreateMatchingInput
+from src.modules.matching.repositories.requests import MatchingRepository
+from src.modules.matching.services.requests import MatchingService
 
 NOW = datetime(2030, 11, 2, 10, tzinfo=timezone.utc)
 DATA = CreateMatchingInput(
@@ -67,21 +71,21 @@ def matching_data(db_session_factory):
             )
 
 
-def build(factory, *, rewrite=None, strategy=find_group):
+def build(factory, *, rewrite=None):
     uow = SqlAlchemyUnitOfWork(factory, DatabaseBusyError)
     profiles = SqlAlchemyPlayerProfileReader(lambda: uow.session)
     batch = Mock(wraps=profiles)
     if rewrite is not None:
         batch.get_by_ids.side_effect = lambda ids: rewrite(profiles.get_by_ids(ids))
-    repo = SqlAlchemyMatchingRepository(uow)
+    repo = MatchingRepository(uow)
     service = MatchingService(
         uow=uow,
         clock=SimpleNamespace(now=lambda: NOW),
         matching_repo=repo,
         profile_reader=profiles,
         profiles_reader=batch,
-        venues=SqlAlchemyVenueStatusReader(lambda: uow.session),
-        strategy=strategy,
+        venues=VenueRepository(lambda: uow.session),
+        lock_user=lambda user_id: lock_user(uow, user_id),
     )
     return service, uow, repo, profiles, batch
 
@@ -122,7 +126,7 @@ def test_failure_after_replacement_rolls_back_new_request_and_keeps_old(
     elif point == "profiles":
         batch.get_by_ids.side_effect = fail
     elif point == "strategy":
-        service._strategy = fail
+        monkeypatch.setattr(rules, "find_group", fail)
     else:
         monkeypatch.setattr(uow, "commit", fail)
     with pytest.raises(RuntimeError, match="injected failure"):
@@ -165,29 +169,49 @@ def test_catalog_errors_are_preserved(db_session_factory, matching_data, venue_i
     assert raised.value.code == code
 
 
-def test_strategy_can_be_replaced_in_composition_without_changing_router(
-    client, auth_headers, db_session_factory, matching_data, monkeypatch
+@pytest.mark.parametrize(("available", "outcome"), [(True, "suggested"), (False, "no_suggestion")])
+def test_matching_observes_filtered_candidates_and_selection_through_http(
+    client, auth_headers, db_session_factory, matching_data, monkeypatch, available, outcome
 ):
-    from app import composition
-
-    alternative = Mock(return_value=None)
-    monkeypatch.setattr(composition, "find_group", alternative)
-    monkeypatch.setattr(composition, "SystemClock", lambda: SimpleNamespace(now=lambda: NOW))
-    payload = {field: getattr(DATA, field) for field in DATA.__dataclass_fields__}
-    payload.update(starts_at=DATA.starts_at.isoformat(), ends_at=DATA.ends_at.isoformat())
+    if not available:
+        with db_session_factory.begin() as session:
+            for request_id in (200, 210):
+                session.delete(session.get(MatchingRequestModel, request_id))
+    monkeypatch.setattr(
+        matching_dependencies, "SystemClock", lambda: SimpleNamespace(now=lambda: NOW)
+    )
+    logger = Mock()
+    monkeypatch.setattr(http_telemetry, "logger", logger)
+    payload = {
+        "venue_id": DATA.venue_id,
+        "starts_at": DATA.starts_at.isoformat(),
+        "ends_at": DATA.ends_at.isoformat(),
+        "play_type": DATA.play_type,
+        "proposed_fee_male_vnd": DATA.proposed_fee_male_vnd,
+        "proposed_fee_female_vnd": DATA.proposed_fee_female_vnd,
+        "budget_max_vnd": DATA.budget_max_vnd,
+    }
     response = client.post("/matching/requests", headers=auth_headers(100), json=payload)
     assert response.status_code == 201, response.text
-    assert response.json()["suggestion"] is None
-    alternative.assert_called_once()
+    assert (response.json()["suggestion"] is not None) is available
+    event = json.loads(logger.info.call_args.args[0])
+    assert event["request_id"] == response.headers["X-Request-ID"]
+    assert event["route_template"] == "/matching/requests"
+    assert event["matching_candidate_count"] == (2 if available else 0)
+    assert event["matching_selection_duration_seconds"] >= 0
+    assert event["matching_outcome"] == outcome
+    assert event["error_code"] is None
+    metrics = client.get("/metrics").text
+    assert f'matching_candidate_count_count{{outcome="{outcome}"}}' in metrics
 
 
 def test_session_creation_writer_failure_rolls_back_session_and_matching(
     client, auth_headers, db_session_factory, matching_data, monkeypatch
 ):
-    from app.features.matching.matching_request_writer import (
+    from src.common.model_registry import SessionModel
+    from src.modules.matching.repositories.closures import (
         SqlAlchemyMatchingRequestWriter,
     )
-    from src.common.model_registry import SessionModel
 
     original = SqlAlchemyMatchingRequestWriter.close_overlapping
 

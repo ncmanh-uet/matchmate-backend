@@ -1,9 +1,16 @@
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Generic, TypeVar
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, ConfigDict
+from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field
 
-from src.common.enums import Gender, SkillLevel
+from src.common.enums import (
+    DisplayStatus,
+    Gender,
+    GenderPolicy,
+    PlayType,
+    SessionStatus,
+    SkillLevel,
+)
 from src.common.time_utils import to_utc
 
 
@@ -40,3 +47,61 @@ class PlayerSummary(BaseModel):
     display_name: str
     skill_level: SkillLevel
     gender: Gender
+
+
+T = TypeVar("T")
+
+
+class SearchPageQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    district_code: str | None = Field(default=None, max_length=50)
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0, le=9223372036854775807)
+
+
+class VenueView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    address: str
+    district_code: str
+    is_active: bool
+
+
+class SessionSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    host: PlayerSummary
+    venue: VenueView
+
+    starts_at: UtcDatetime
+    ends_at: UtcDatetime
+
+    play_type: PlayType
+    capacity: int
+
+    fee_male_vnd: int
+    fee_female_vnd: int
+
+    min_level: SkillLevel
+    max_level: SkillLevel
+
+    gender_policy: GenderPolicy
+    status: SessionStatus
+    display_status: DisplayStatus
+
+    accepted_count: int
+    remaining_capacity: int
+
+
+class PageResult(BaseModel, Generic[T]):
+    model_config = ConfigDict(from_attributes=True)
+
+    items: list[T]
+    total: int
+    limit: int
+    offset: int

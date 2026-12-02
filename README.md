@@ -2,7 +2,7 @@
 
 Backend REST API cho người chơi cầu lông. Người chơi tìm sân và kèo theo quận, xin vào kèo và chờ host duyệt. Ai chưa chọn được kèo gửi nhu cầu để nhận gợi ý nhóm 2 hoặc 4 người.
 
-Pha 1 của bài tập lớn môn Kiến trúc phần mềm (UET): backend cơ bản, không có frontend. Python 3.11+, FastAPI, Pydantic, SQLAlchemy 2, SQLite, Docker.
+Backend của bài tập lớn môn Kiến trúc phần mềm (UET). Dự án dùng Python 3.11+, FastAPI, SQLAlchemy, SQLite hoặc PostgreSQL và Docker.
 
 ## API
 
@@ -25,16 +25,11 @@ Pha 1 của bài tập lớn môn Kiến trúc phần mềm (UET): backend cơ b
 
 ## Kiến trúc
 
-Các module `auth`, `catalog`, `matching`, `discovery`, `sessions` tách API, nghiệp vụ và adapter lưu trữ. `app/composition.py` nối reader, writer, Strategy và Unit of Work; Matching ghi dữ liệu, Discovery chỉ truy vấn.
-
-- Service, domain và contracts không import FastAPI, Pydantic hay SQLAlchemy (`tests/test_architecture.py` kiểm).
-- Repository dùng SQLAlchemy ORM. JWT được kiểm một lần ở middleware.
-- Thao tác ghi dùng `BEGIN IMMEDIATE` và commit một lần. Chờ khóa quá 5 giây thì trả `503 DATABASE_BUSY`.
+Backend có năm module trong `src/modules/`. Mỗi module có router, service và repository. Catalog tìm sân, Discovery tìm kèo, Matching tạo nhu cầu và chọn nhóm. Mỗi service dùng một Unit of Work cho các lần đọc, ghi và khóa trong cùng thao tác.
 
 Chi tiết ở [docs/kien-truc.md](docs/kien-truc.md).
 
-Bàn giao refactor SQLite giai đoạn 2 tại [báo cáo member3 ngày 22/11](docs/Implementation/phase2-member3.md#14-bàn-giao-phase2-sqlite-ngày-22112026).
-Chạy bản demo HTTPS, kiểm tra 413/429 và proxy trust theo [hướng dẫn ingress local](docs/Implementation/phase2-member3.md#15-hướng-dẫn-ingress-https-local).
+Xem [bàn giao Member 3](docs/Implementation/phase3-member3.md) và [cách chạy HTTPS với PostgreSQL](docs/cai-dat-va-tai.md#https-với-postgresql).
 
 ## Chạy
 

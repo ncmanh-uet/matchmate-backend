@@ -18,16 +18,18 @@ def main():
         ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context(cafile=args.ca))
     )
 
-    def request(path, data=None, headers=None):
+    def request(path, data=None, headers=None, *, parse_json=True):
         req = Request(args.url + path, data=data, headers=headers or {})
         try:
             response = client.open(req, timeout=10)
         except HTTPError as error:
             response = error
         with response:
-            return response.status, json.load(response), response.headers
+            body = json.load(response) if parse_json else response.read()
+            return response.status, body, response.headers
 
     assert request("/health")[0] == 200
+    assert request("/metrics", parse_json=False)[0] == 404
     status, body, headers = request(
         "/sessions?host_me=true",
         headers={"X-User-ID": "1", "X-Account-ID": "1", "X-Forwarded-For": "203.0.113.1"},

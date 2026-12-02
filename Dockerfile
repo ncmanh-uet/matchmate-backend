@@ -12,7 +12,6 @@ RUN python -m pip install --no-cache-dir -r requirements.txt \
     && mkdir /app/data \
     && chown app:app /app/data
 
-COPY --chown=app:app app ./app
 COPY --chown=app:app src ./src
 COPY --chown=app:app scripts ./scripts
 COPY --chown=app:app migrations ./migrations
