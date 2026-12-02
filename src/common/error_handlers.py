@@ -53,6 +53,7 @@ def make_error_response(
     details: dict[str, Any] | None = None,
 ) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) or uuid4().hex
+    request.state.error_code = code
     return JSONResponse(
         status_code=status_code,
         headers={"X-Request-ID": request_id, **(headers or {})},

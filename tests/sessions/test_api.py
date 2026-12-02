@@ -1,12 +1,12 @@
 import pytest
 from sqlalchemy import select
 
-from app.features.matching.infrastructure.matching_request_writer import (
-    SqlAlchemyMatchingRequestWriter,
-)
 from src.common.database import create_db_engine, create_session_factory
 from src.common.model_registry import MatchingRequestModel, ParticipationModel, SessionModel
 from src.main import app
+from src.modules.matching.repositories.closures import (
+    SqlAlchemyMatchingRequestWriter,
+)
 from src.modules.sessions.dependencies import provide_participation_service
 
 

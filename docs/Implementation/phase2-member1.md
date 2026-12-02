@@ -8,8 +8,8 @@ Auth and Sessions each have a router, a service layer and repositories. The rout
 
 - Auth keeps its routes, schemas and JWT middleware together. Its dependencies create the service and token issuer. The user repository handles account data, and the profile reader returns only ID, display name, skill level and gender. Sessions and Matching use that profile projection. [Auth dependencies](../../src/modules/auth/dependencies.py) · [Profile reader](../../src/modules/auth/repositories/profiles.py)
 - Sessions separates session routes from participation routes. The services handle lifecycle commands and detail reads. The repositories are split the same way, with a mapper for participation records and a separate file for the eligibility and transition rules. [Session routes](../../src/modules/sessions/routers/sessions.py) · [Participation routes](../../src/modules/sessions/routers/participations.py) · [Rules](../../src/modules/sessions/rules.py)
-- Each Sessions provider creates one Unit of Work. The command repositories, profile and venue readers, and Matching writer use the session from that Unit of Work. Discovery and Matching still obtain services from the remaining providers in `app/composition.py`. [Sessions dependencies](../../src/modules/sessions/dependencies.py) · [Discovery and Matching providers](../../app/composition.py)
-- `src.main:app` is the entry point and the Docker image uses it by default. `app.main:app` imports the same application for callers that still use the previous import path. [Entry point](../../src/main.py) · [Dockerfile](../../Dockerfile)
+- Each Sessions provider creates one Unit of Work. The command repositories, profile and venue readers, and Matching writer use the session from that Unit of Work. Discovery and Matching have their own providers. [Sessions dependencies](../../src/modules/sessions/dependencies.py) · [Discovery provider](../../src/modules/discovery/dependencies.py) · [Matching provider](../../src/modules/matching/dependencies.py)
+- The API and Docker image start at `src.main:app`. [Entry point](../../src/main.py) · [Dockerfile](../../Dockerfile)
 
 ## Transactions and lifecycle rules
 
@@ -27,7 +27,7 @@ Creating a session inserts its host as `ACCEPTED` in the same transaction, so th
 
 An authorized repeat of cancel or withdraw returns the original `cancelled_at`, including after the start time. An ownership check still runs on each request. Cancelling a session cancels active participations and keeps rejected records in the history. [Cancel and withdraw tests](../../tests/integration/test_main.py) · [Participation service tests](../../tests/sessions/test_service.py)
 
-Creating a session closes the host's active Matching requests that overlap the booking. Approving a player closes that player's overlapping active requests. Both use the current transaction and record `CONFIRMED`. A failure rolls back both changes. Cancelling or withdrawing leaves earlier Matching closures in place. [Matching writer](../../app/features/matching/matching_request_writer.py) · [Rollback tests](../../tests/integration/test_member1_baseline.py)
+Creating a session closes the host's active Matching requests that overlap the booking. Approving a player closes that player's overlapping active requests. Both use the current transaction and record `CONFIRMED`. A failure rolls back both changes. Cancelling or withdrawing leaves earlier Matching closures in place. [Matching writer](../../src/modules/matching/repositories/closures.py) · [Rollback tests](../../tests/integration/test_member1_baseline.py)
 
 ## HTTP access
 

@@ -3,10 +3,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.features.discovery.contracts import SessionFilter
-from app.features.discovery.routers.sessions import to_session_filter
-from app.features.discovery.schemas import SessionQuery
 from src.common.enums import Gender, PlayType, SkillLevel, skill_to_rank
+from src.modules.discovery.records import SessionFilter
+from src.modules.discovery.routers.sessions import to_session_filter
+from src.modules.discovery.schemas import SessionQuery
 
 
 def _first(enum_cls):

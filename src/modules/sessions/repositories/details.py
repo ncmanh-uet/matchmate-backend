@@ -4,9 +4,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.features.catalog.contracts import VenueReader
 from src.common.enums import rank_to_skill
 from src.modules.auth.models import UserModel
+from src.modules.catalog.records import VenueReader
 from src.modules.sessions.models import ParticipationModel, SessionModel
 
 

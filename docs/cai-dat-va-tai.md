@@ -95,3 +95,25 @@ bash scripts/run_kaggle_load_test.sh --profile full
 ```
 
 Kết quả từng lượt và `summary.md` được ghi vào `artifacts/` (Git bỏ qua).
+
+## HTTPS với PostgreSQL
+
+Đặt `MEMBER2_POSTGRES_PASSWORD` và `MATCHMATE_DOCKER_DATABASE_URL` trong môi trường hoặc `.env`. DSN của API dùng host `postgres`, cổng `5432` và DB cùng tên với `MEMBER2_POSTGRES_DB`. URL dùng mật khẩu đã mã hóa ký tự đặc biệt nếu có. Nếu dùng lại volume demo, giữ mật khẩu lúc tạo volume.
+
+```bash
+python -m scripts.init_env
+python -m scripts.prepare_ingress_tls
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml build api
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml up -d --wait postgres
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml run --rm --no-deps api python -m alembic upgrade head
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml run --rm --no-deps api python -m scripts.seed
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml up -d --wait
+python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
+python -m scripts.check_ingress
+```
+
+Compose công bố cổng của Nginx. API và PostgreSQL ở mạng backend. `/metrics` chỉ dùng trực tiếp qua API nội bộ, ví dụ từ container API để kiểm tra việc xuất histogram.
+
+```bash
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"
+```

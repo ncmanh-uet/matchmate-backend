@@ -3,9 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.features.matching.contracts import MatchingCandidate, MatchingRequestRecord, PlayerSummary
-from app.features.matching.strategy import find_group
 from src.common.enums import Gender, GenderPolicy, MatchingStatus, PlayType
+from src.modules.matching.records import MatchingCandidate, MatchingRequestRecord, PlayerSummary
+from src.modules.matching.rules import find_group
 
 NOW = datetime(2030, 11, 2, 10, tzinfo=timezone.utc)
 CALLER = PlayerSummary(id=100, display_name="Caller", skill_level=9, gender=Gender.MALE)

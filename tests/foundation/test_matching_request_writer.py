@@ -3,11 +3,11 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select
 
-from app.features.matching.infrastructure.matching_request_writer import (
-    SqlAlchemyMatchingRequestWriter,
-)
 from src.common.model_registry import MatchingRequestModel, VenueModel
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.matching.repositories.closures import (
+    SqlAlchemyMatchingRequestWriter,
+)
 
 START = datetime(2030, 11, 1, 12, tzinfo=timezone.utc)
 NOW = START - timedelta(hours=1)

@@ -3,9 +3,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.features.matching.routers.requests import to_matching_input
-from app.features.matching.schemas import CreateMatchingRequest
 from src.common.enums import GenderPolicy, PlayType
+from src.modules.matching.routers.requests import to_matching_input
+from src.modules.matching.schemas import CreateMatchingRequest
 
 
 def _first(enum_cls):

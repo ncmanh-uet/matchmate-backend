@@ -1,13 +1,13 @@
 from functools import partial
 
-from app.features.catalog.venue_reader import SqlAlchemyVenueReader, SqlAlchemyVenueStatusReader
-from app.features.matching.matching_request_writer import SqlAlchemyMatchingRequestWriter
 from src.common.database import create_session_factory, engine
 from src.common.errors import DatabaseBusyError
 from src.common.time_utils import SystemClock
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
 from src.modules.auth.repositories.users import lock_user
+from src.modules.catalog.repositories.venues import VenueRepository
+from src.modules.matching.repositories.closures import SqlAlchemyMatchingRequestWriter
 from src.modules.sessions.repositories.details import SqlAlchemySessionDetailReader
 from src.modules.sessions.repositories.participations import SqlAlchemyParticipationRepository
 from src.modules.sessions.repositories.sessions import SqlAlchemySessionRepository, lock_session
@@ -39,7 +39,7 @@ def provide_session_service() -> SessionService:
         details=_session_detail_reader(uow),
         users=SqlAlchemyPlayerProfileReader(lambda: uow.session),
         clock=SystemClock(),
-        venues=SqlAlchemyVenueStatusReader(lambda: uow.session),
+        venues=VenueRepository(lambda: uow.session),
         matching_writer=SqlAlchemyMatchingRequestWriter(lambda: uow.session),
         lock_session=partial(lock_session, uow),
         lock_user=partial(lock_user, uow),
@@ -52,5 +52,5 @@ def provide_session_detail_service() -> SessionDetailService:
 
 
 def _session_detail_reader(uow: SqlAlchemyUnitOfWork) -> SqlAlchemySessionDetailReader:
-    venues = SqlAlchemyVenueReader(lambda: uow.session)
+    venues = VenueRepository(lambda: uow.session)
     return SqlAlchemySessionDetailReader(lambda: uow.session, venues)

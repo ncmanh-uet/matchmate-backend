@@ -1,5 +1,7 @@
 # Kế hoạch thực hiện Phase2 của member3
 
+Báo cáo này ghi các mốc SQLite tháng 11/2026. Cấu trúc hiện hành, giao thức khóa và kết quả refactor ngày 02/12/2026 nằm trong [báo cáo tích hợp Member 3](phase3-member3.md).
+
 Ngày lập: **21/11/2026**. Người thực hiện: **Member 3**.
 
 **Quy ước tài liệu:** kế hoạch, tiến độ, bằng chứng, hướng dẫn chạy và bàn giao
@@ -282,7 +284,7 @@ này. Kết quả không phản ánh các nhánh hoặc máy khác của thành 
 - [x] Giữ `skill_to_rank()` cho caller và candidate, loại candidate thiếu
   profile/UNSPECIFIED, giữ thứ tự request và lỗi caller hiện hành.
 
-Trong [contracts Auth hiện tại](../../app/features/auth/contracts.py), chỉ có
+Trong [contracts Auth hiện tại](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/auth/contracts.py), chỉ có
 DTO `User`, repository và các hợp đồng xác thực; chưa có ba khai báo
 `PlayerProfile`, `PlayerProfileReader`, `PlayerProfilesReader`. Tìm toàn bộ
 `app/` chưa thấy implementation tương ứng hoặc reader profile theo batch.
@@ -291,25 +293,25 @@ profile tối thiểu đã được bàn giao.
 
 ### 7.2. Các điểm nối hiện tại cần chuyển khi tích hợp
 
-- [Discovery dependencies](../../app/features/discovery/dependencies.py) tạo
+- [Discovery dependencies](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/discovery/dependencies.py) tạo
   một UoW dùng chung cho repository đọc và Matching. Command còn ở Discovery;
-  [Matching repository](../../app/features/discovery/repository.py) đọc trực
+  [Matching repository](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/discovery/repository.py) đọc trực
   tiếp `UserModel` cho caller và join user khi lấy ứng viên. Chưa inject reader
   Identity hoặc Catalog vào command.
-- [Auth dependencies](../../app/features/auth/dependencies.py) có hàm
+- [Auth dependencies](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/auth/dependencies.py) có hàm
   `lookup_authenticated_user()` mở UoW đọc riêng để xác thực. Không dùng hàm này
   thay reader trong command Matching vì sẽ tách transaction của bên gọi.
-- [Entry point](../../app/main.py) đăng ký router và provider, nhưng chưa có
+- [Entry point](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/main.py) đăng ký router và provider, nhưng chưa có
   wiring Matching/Catalog/profile mới. Vị trí composition root chính thức khi
   refactor do member1 bàn giao; không coi một file/provider mới đã tồn tại.
-- [Sessions router](../../app/features/sessions/session_router.py) còn tạo UoW
+- [Sessions router](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/sessions/session_router.py) còn tạo UoW
   và repository trong provider. Luồng tạo kèo gọi writer gián tiếp từ
-  [Sessions repository](../../app/features/sessions/session_repository.py).
-- [Participation dependencies](../../app/features/sessions/participation_dependencies.py)
+  [Sessions repository](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/sessions/session_repository.py).
+- [Participation dependencies](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/features/sessions/participation_dependencies.py)
   đã inject writer vào service bằng `lambda: uow.session`, cùng transaction với
   repository. Adapter vẫn ở `app/db/matching_request_writer.py`; phải chuyển
   wiring và test khi member3 chuyển adapter về Matching.
-- [Domain ports](../../app/domain/ports.py) đã có `Clock`, `UnitOfWork` và
+- [Domain ports](https://github.com/ncmanh-uet/matchmate-backend/blob/90e8fcd/app/domain/ports.py) đã có `Clock`, `UnitOfWork` và
   `MatchingRequestWriter`; chưa có `TransactionLocks`. Port/adapter khóa và kiểm
   chứng PostgreSQL được nối theo kế hoạch tích hợp Phase3 với member1/2.
 
@@ -344,15 +346,15 @@ suite sau bước 3 được ghi riêng bên dưới.
 
 **Bước 3 trong danh sách công việc ngày 21/11 đã hoàn thành.**
 
-- Tạo [Strategy thuần](../../app/features/matching/domain/strategy.py), chuyển
+- Tạo [Strategy thuần](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/matching/domain/strategy.py), chuyển
   nguyên 5 hàm `policy_allows`, `fee_for`, `group_is_valid`, `find_group` và
   `build_suggestion` từ Discovery. Đối chiếu AST với commit baseline xác nhận
   logic các hàm giữ nguyên.
 - Chuyển 5 DTO phục vụ Strategy sang
-  [Matching contracts](../../app/features/matching/contracts.py). Giữ nguyên
+  [Matching contracts](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/matching/contracts.py). Giữ nguyên
   các trường, kiểu và tính bất biến; Discovery re-export cùng lớp để các nơi
   đang dùng tiếp tục hoạt động. Matching không import module Discovery.
-- [Discovery service](../../app/features/discovery/service.py) gọi Strategy mới;
+- [Discovery service](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/discovery/service.py) gọi Strategy mới;
   command, repository, router và transaction vẫn ở vị trí hiện tại để tiếp tục
   tách theo các gói sau.
 - Bổ sung [28 unit test](../../tests/matching/test_strategy.py) về số ứng viên,
@@ -427,7 +429,7 @@ Tiếp theo là **bước 5: tạo hợp đồng Catalog**.
 
 **Bước 5 trong danh sách công việc ngày 21/11 đã hoàn thành.**
 Tạo package Catalog và công bố tại
-[app/features/catalog/contracts.py](../../app/features/catalog/contracts.py):
+[app/features/catalog/contracts.py](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/catalog/contracts.py):
 
 - `VenueSummary` là frozen dataclass gồm đúng `id`, `name`, `address`,
   `district_code`, `is_active` theo hợp đồng Phase1.
@@ -460,7 +462,7 @@ hay thay `VenueRecord` của Discovery. Tiếp theo là **bước 6: adapter Cat
 
 **Bước 6 trong danh sách công việc ngày 21/11 đã hoàn thành.**
 Tạo hai adapter tại
-[infrastructure/venue_reader.py](../../app/features/catalog/infrastructure/venue_reader.py):
+[infrastructure/venue_reader.py](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/catalog/infrastructure/venue_reader.py):
 
 - `SqlAlchemyVenueStatusReader.is_active()` SELECT cột trạng thái, trả đúng
   True/False/None cho sân active/inactive/không tồn tại.
@@ -607,12 +609,12 @@ Bằng chứng cục bộ:
 
 ### 13.2. Thay đổi và đầu ra để member1 tích hợp
 
-- [Matching Strategy](../../app/features/matching/domain/strategy.py) và
-  [DTO Matching](../../app/features/matching/contracts.py). Discovery gọi
+- [Matching Strategy](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/matching/domain/strategy.py) và
+  [DTO Matching](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/matching/contracts.py). Discovery gọi
   Strategy mới và re-export DTO cũ để giữ tương thích các nơi đang dùng.
-- [Catalog contracts](../../app/features/catalog/contracts.py) công bố
+- [Catalog contracts](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/catalog/contracts.py) công bố
   `VenueStatusReader`, `VenueReader`, `VenueSummary`.
-- [Catalog adapter](../../app/features/catalog/infrastructure/venue_reader.py)
+- [Catalog adapter](https://github.com/ncmanh-uet/matchmate-backend/blob/382468e/app/features/catalog/infrastructure/venue_reader.py)
   công bố `SqlAlchemyVenueStatusReader` và `SqlAlchemyVenueReader`. Cách inject
   callback `lambda: uow.session` nằm ở mục 11.1; DTO đọc gồm cả sân inactive,
   status reader phân biệt True/False/None, không tự commit.
@@ -658,20 +660,20 @@ runtime và rate limit theo danh tính tiếp tục ở Phase3.
 
 ### 14.1. Thay đổi và cách tích hợp
 
-- Matching sở hữu [service](../../app/features/matching/service.py),
-  [contracts](../../app/features/matching/contracts.py),
-  [router](../../app/features/matching/router.py), schemas và repository trong
+- Matching sở hữu [service](https://github.com/ncmanh-uet/matchmate-backend/blob/cf989fa/app/features/matching/service.py),
+  [contracts](https://github.com/ncmanh-uet/matchmate-backend/blob/cf989fa/app/features/matching/contracts.py),
+  [router](https://github.com/ncmanh-uet/matchmate-backend/blob/cf989fa/app/features/matching/router.py), schemas và repository trong
   infrastructure. Discovery chỉ còn tìm kiếm. Giữ URL, request/response và
   thứ tự xác thực hiện tại; không đổi thuật toán first-valid.
 - Identity công bố `PlayerProfile`, reader đơn/batch tại `auth/contracts.py`.
-  Bổ sung [adapter Identity](../../app/features/auth/infrastructure/player_profile_reader.py)
+  Bổ sung [adapter Identity](https://github.com/ncmanh-uet/matchmate-backend/blob/cf989fa/app/features/auth/infrastructure/player_profile_reader.py)
   đúng hợp đồng Phase1 để tích hợp bằng code thực vì GitHub chưa có reader mới.
   Đây là phần hỗ trợ tích hợp member1, không phải bộ port riêng của Matching.
-- [Composition root](../../app/composition.py) nối Clock, UoW, Strategy, reader
+- [Composition root](https://github.com/ncmanh-uet/matchmate-backend/blob/cf989fa/app/composition.py) nối Clock, UoW, Strategy, reader
   Identity/Catalog và writer. Matching, tạo kèo và phê duyệt dùng cùng UoW của
   thao tác tương ứng; adapter không commit riêng.
 - Writer duy nhất ở
-  [matching/infrastructure/matching_request_writer.py](../../app/features/matching/infrastructure/matching_request_writer.py).
+  [matching/infrastructure/matching_request_writer.py](https://github.com/ncmanh-uet/matchmate-backend/blob/cf989fa/app/features/matching/infrastructure/matching_request_writer.py).
   Đã xóa adapter cũ và chuyển wiring/test. Lỗi writer rollback cả Sessions/Matching.
 - Sessions dùng Catalog status reader khi tạo kèo và Catalog reader trong
   detail, giữ sân inactive cho lịch sử. Các DTO dùng chung nằm trong domain/API

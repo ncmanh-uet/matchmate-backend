@@ -1,11 +1,11 @@
 from collections.abc import Callable
 from typing import Any
 
-from app.features.catalog.contracts import VenueStatusReader
 from src.common.enums import ParticipationStatus
 from src.common.ports import Clock, MatchingRequestWriter, UnitOfWork
 from src.common.time_utils import is_valid_time_window
 from src.modules.auth.records import PlayerProfileReader
+from src.modules.catalog.records import VenueStatusReader
 from src.modules.sessions.records import (
     CreateSessionInput,
     SessionError,

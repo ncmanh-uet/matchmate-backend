@@ -1,9 +1,8 @@
 from dataclasses import asdict
 from datetime import datetime
 
-from app.features.discovery.contracts import PlayerSummary
 from src.common.enums import ParticipationStatus, SessionStatus
-from src.common.records import Participation, Session
+from src.common.records import Participation, PlayerSummary, Session
 from src.modules.sessions.records import ParticipationRecord
 
 

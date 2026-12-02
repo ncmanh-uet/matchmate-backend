@@ -1,1 +1,0 @@
-"""MatchMate application package."""

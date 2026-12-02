@@ -4,6 +4,8 @@
 
 The team will deliver a single deployable modular monolith, a tested PostgreSQL migration, and an HTTPS demo deployment with evidence for consistency, access control, and recovery. **Friday, 20 November** is the week-one checkpoint for the SQLite refactor and PostgreSQL migration trial. All three members will benchmark together after integration.
 
+The sections below preserve the original rollout plan. The 2 December 2026 integration uses three layers per module, local dependency providers, and a first-valid function in Matching. See the [Member 3 handoff](../Implementation/phase3-member3.md) for the current layout and lock protocol.
+
 ## Ownership
 
 | Owner | Workstream | Deliverable |
@@ -122,7 +124,7 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 - [ ] Re-run Strategy parity, repeated-request, privacy, and architecture tests on the integrated build. Check that a failed matching replacement preserves the prior request and that a successful booking closes only the overlapping active request.
 - [ ] Submit matching test evidence and demo how the Discovery query and Matching command paths are separated.
-- [ ] Demonstrate TLS, `429` with retry metadata under a configured burst, and redacted request/error logs. Trace one request through its correlation ID. Show one forbidden import caught by the architecture test and swap the Strategy in wiring with the same router.
+- [ ] Demonstrate TLS, `429` with retry metadata under a configured burst, and redacted request/error logs. Trace one request through its correlation ID. Show one forbidden layer import caught by the architecture test. Run the Matching corpus through the API after moving the first-valid function into the service layer.
 
 **Submission on 27 November at 17:00 Vietnam time.** All three review the integrated build, record its commit, and deliver the run instructions and verification evidence together.
 
@@ -132,7 +134,7 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 | --- | --- |
 | **QA-01 · Consistency** | With independent PostgreSQL connections, record zero over-capacity and overlapping `ACCEPTED` bookings over at least 1,000 repetitions each of the last-slot and same-user overlap races. Record infrastructure timeouts separately. Demonstrate rollback on failure and atomic session cancellation and matching closure. Validate imports against foreign keys, counts, UTC timestamps, partial uniqueness, and sequences. |
 | **QA-02 · Performance** | Shared post-integration benchmark. Compare the same workloads and resource limits across the three builds and publish successful throughput, latency, errors, and invariant checks. Treat the proposal's latency/error targets as hypotheses to review after the Kaggle baseline. |
-| **QA-03 · Modifiability** | Show the five module boundaries, an architecture test catching a forbidden import, a Strategy swap through composition wiring, and existing eligibility/capacity behavior working through both DB adapters. Verify DTO-only reads and compatible matching results on the fixed corpus. |
+| **QA-03 · Modifiability** | Show the five module boundaries and an architecture test that catches a forbidden layer import. Verify eligibility and capacity with SQLite and PostgreSQL. Verify DTO-only reads and compatible matching results on the fixed corpus. |
 | **QA-04 · Security** | Preserve 401 precedence on protected routes and document any agreed 422/503 priority change. Show coverage for public/protected routes, authorization denial before mutation, redacted logs/errors, and a configured burst returning `429` with retry metadata over HTTPS. |
 | **QA-05 · Recovery and observability** | Show a request/error linked by correlation ID, DB loss causing readiness failure, and restoration into a fresh DB. Record actual times against the proposal's initial targets of 30 sec for DB-loss detection, 60 sec for API recovery once the DB is healthy, 30 min RTO, and 24 h RPO if daily backups are configured. |
 

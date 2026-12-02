@@ -4,6 +4,8 @@
 
 Nhóm sẽ bàn giao một ứng dụng nguyên khối mô-đun có thể triển khai như một đơn vị duy nhất, quy trình di chuyển sang PostgreSQL đã được kiểm thử và một bản triển khai demo qua HTTPS kèm bằng chứng về tính nhất quán, kiểm soát truy cập và khả năng khôi phục. **Thứ Sáu, ngày 20 tháng 11** là mốc kiểm tra tuần đầu cho việc tái cấu trúc trên SQLite và chạy thử di chuyển sang PostgreSQL. Cả ba thành viên sẽ cùng đo kiểm hiệu năng sau khi tích hợp.
 
+Thiết kế và lịch ban đầu nằm trong các mục dưới đây. Bản tích hợp ngày 02/12/2026 dùng ba lớp trong mỗi module, provider riêng và hàm first-valid trong lớp nghiệp vụ. Xem cây thư mục và giao thức khóa hiện hành trong [báo cáo Member 3](../Implementation/phase3-member3.md).
+
 ## Phân công phụ trách
 
 | Người phụ trách | Mảng công việc | Kết quả bàn giao |
@@ -123,7 +125,7 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 
 - [ ] Chạy lại các kiểm thử tương đương kết quả Strategy, yêu cầu lặp lại, quyền riêng tư và kiến trúc trên bản tích hợp. Kiểm tra việc thay thế yêu cầu ghép nhóm thất bại vẫn giữ yêu cầu trước đó, và việc đặt chỗ thành công chỉ đóng yêu cầu đang hoạt động bị chồng lấn.
 - [ ] Bàn giao bằng chứng kiểm thử ghép nhóm và demo cách tách luồng truy vấn Discovery khỏi luồng lệnh Matching.
-- [ ] Trình diễn TLS, phản hồi `429` kèm thông tin để thử lại khi có đợt yêu cầu dồn dập theo cấu hình và log yêu cầu/lỗi đã che thông tin nhạy cảm. Theo dõi một yêu cầu bằng mã tương quan. Trình bày một lệnh import bị cấm được kiểm thử kiến trúc phát hiện và thay Strategy qua cấu hình kết nối phụ thuộc mà vẫn giữ cùng router.
+- [ ] Trình diễn TLS, phản hồi `429` kèm thông tin để thử lại khi có đợt yêu cầu dồn dập theo cấu hình và log yêu cầu/lỗi đã che thông tin nhạy cảm. Theo dõi một yêu cầu bằng mã tương quan. Trình bày một import sai lớp bị bộ kiểm tra phát hiện. Chạy corpus Matching trên API sau khi chuyển hàm chọn nhóm về lớp nghiệp vụ.
 
 **Nộp bài ngày 27 tháng 11 lúc 17:00 giờ Việt Nam.** Cả ba cùng rà soát bản tích hợp, ghi lại commit và bàn giao chung hướng dẫn chạy cùng bằng chứng xác minh.
 
@@ -133,7 +135,7 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 | --- | --- |
 | **QA-01 · Tính nhất quán** | Với các kết nối PostgreSQL độc lập, ghi nhận không có lượt đặt chỗ vượt sức chứa hoặc lượt đặt chỗ `ACCEPTED` trùng lịch qua ít nhất 1.000 lần lặp cho mỗi loại tranh chấp: chỗ cuối cùng và trùng lịch của cùng người dùng. Ghi nhận riêng các trường hợp hết thời gian chờ do hạ tầng. Trình diễn rollback khi có lỗi, tính nguyên tử của việc hủy phiên chơi và đóng yêu cầu ghép nhóm. Kiểm chứng dữ liệu nhập theo khóa ngoại, số lượng bản ghi, dấu thời gian UTC, tính duy nhất có điều kiện và các sequence. |
 | **QA-02 · Hiệu năng** | Đo kiểm hiệu năng chung sau tích hợp. So sánh cùng tải công việc và giới hạn tài nguyên trên ba bản dựng; công bố thông lượng thành công, độ trễ, lỗi và kết quả kiểm tra bất biến. Xem các mục tiêu độ trễ/tỷ lệ lỗi trong đề xuất là giả thuyết cần rà soát sau khi có số đo cơ sở trên Kaggle. |
-| **QA-03 · Khả năng sửa đổi** | Trình bày ranh giới của năm mô-đun, kiểm thử kiến trúc phát hiện import bị cấm, thay Strategy qua kết nối tại composition root và hành vi kiểm tra điều kiện tham gia/sức chứa hiện có chạy qua cả hai bộ điều hợp DB. Xác minh các luồng đọc chỉ trả về DTO và kết quả ghép nhóm tương thích trên tập dữ liệu kiểm thử cố định. |
+| **QA-03 · Khả năng sửa đổi** | Trình bày ranh giới năm module, chạy kiểm thử phát hiện import sai lớp và xác minh cách tính đủ điều kiện tham gia, sức chứa trên cả SQLite và PostgreSQL. Xác minh các luồng đọc chỉ trả về DTO và kết quả ghép nhóm tương thích trên tập dữ liệu kiểm thử cố định. |
 | **QA-04 · Bảo mật** | Giữ thứ tự ưu tiên 401 trên các tuyến được bảo vệ và ghi lại mọi thay đổi đã thống nhất về ưu tiên 422/503. Trình bày kiểm thử bao phủ tuyến công khai/được bảo vệ, từ chối cấp quyền trước khi thay đổi dữ liệu, log/lỗi đã che thông tin nhạy cảm và đợt yêu cầu dồn dập theo cấu hình nhận `429` kèm thông tin để thử lại qua HTTPS. |
 | **QA-05 · Khôi phục và khả năng quan sát** | Trình bày yêu cầu/lỗi được liên kết bằng mã tương quan, mất kết nối DB làm kiểm tra trạng thái sẵn sàng thất bại và khôi phục vào DB mới. Ghi lại thời gian thực tế so với các mục tiêu ban đầu của đề xuất: 30 giây để phát hiện mất DB, 60 giây để API phục hồi sau khi DB hoạt động bình thường, RTO (thời gian khôi phục mục tiêu) 30 phút và RPO (mức mất dữ liệu tối đa theo thời gian) 24 giờ nếu cấu hình sao lưu hằng ngày. |
 

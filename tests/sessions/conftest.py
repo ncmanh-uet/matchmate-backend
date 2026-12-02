@@ -3,14 +3,14 @@ from functools import partial
 
 import pytest
 
-from app.features.matching.infrastructure.matching_request_writer import (
-    SqlAlchemyMatchingRequestWriter,
-)
 from src.common.errors import DatabaseBusyError
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.main import app
 from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
 from src.modules.auth.repositories.users import lock_user
+from src.modules.matching.repositories.closures import (
+    SqlAlchemyMatchingRequestWriter,
+)
 from src.modules.sessions import dependencies as session_dependencies
 from src.modules.sessions.repositories.participations import SqlAlchemyParticipationRepository
 from src.modules.sessions.repositories.sessions import lock_session

@@ -11,12 +11,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app import composition
 from src.common.database import create_db_engine, create_session_factory
 from src.common.model_registry import ParticipationModel, SessionModel, UserModel, VenueModel
 from src.main import app
 from src.modules.auth import dependencies as auth_dependencies
 from src.modules.auth.tokens import JwtTokenIssuer
+from src.modules.catalog import dependencies as catalog_dependencies
+from src.modules.discovery import dependencies as discovery_dependencies
+from src.modules.matching import dependencies as matching_dependencies
 from src.modules.sessions import dependencies as session_dependencies
 
 TEST_SECRET = "matchmate-tests-only-secret-32-bytes"
@@ -28,7 +30,9 @@ def client(monkeypatch, db_session_factory):
     monkeypatch.setenv("JWT_SECRET_KEY", TEST_SECRET)
     for module in (
         auth_dependencies,
-        composition,
+        catalog_dependencies,
+        discovery_dependencies,
+        matching_dependencies,
         session_dependencies,
     ):
         monkeypatch.setattr(module, "_session_factory", db_session_factory)

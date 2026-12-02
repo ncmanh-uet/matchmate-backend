@@ -13,6 +13,7 @@ class RouteAccess(Enum):
 ROUTE_ACCESS = {
     ("GET", "/health"): RouteAccess.PUBLIC,
     ("GET", "/ready"): RouteAccess.PUBLIC,
+    ("GET", "/metrics"): RouteAccess.PUBLIC,
     ("GET", "/venues"): RouteAccess.PUBLIC,
     ("POST", "/auth/register"): RouteAccess.PUBLIC,
     ("POST", "/auth/login"): RouteAccess.PUBLIC,
@@ -32,26 +33,28 @@ ROUTE_ACCESS = {
 }
 
 _PARAMETERIZED_ROUTES = tuple(
-    (method, compile_path(path)[0], access)
-    for (method, path), access in ROUTE_ACCESS.items()
-    if "{" in path
+    (method, compile_path(path)[0], path) for method, path in ROUTE_ACCESS if "{" in path
 )
 _TRUE_QUERY_VALUES = {"true", "1", "yes", "on", "t", "y"}
 
 
-def requires_authentication(request: Request) -> bool:
-    path = request.url.path.rstrip("/") or "/"
-    access = ROUTE_ACCESS.get((request.method, path))
-    if access is None:
-        access = next(
-            (
-                policy
-                for method, pattern, policy in _PARAMETERIZED_ROUTES
-                if method == request.method and pattern.fullmatch(path)
-            ),
-            None,
-        )
+def resolve_route_template(method: str, path: str) -> str | None:
+    path = path.rstrip("/") or "/"
+    if (method, path) in ROUTE_ACCESS:
+        return path
+    return next(
+        (
+            template
+            for route_method, pattern, template in _PARAMETERIZED_ROUTES
+            if route_method == method and pattern.fullmatch(path)
+        ),
+        None,
+    )
 
+
+def requires_authentication(request: Request) -> bool:
+    template = resolve_route_template(request.method, request.url.path)
+    access = ROUTE_ACCESS.get((request.method, template)) if template is not None else None
     return access is RouteAccess.AUTHENTICATED or (
         access is RouteAccess.HOST_ME
         and request.query_params.get("host_me", "").lower() in _TRUE_QUERY_VALUES

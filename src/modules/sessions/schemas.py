@@ -9,9 +9,8 @@ from pydantic import (
     field_validator,
 )
 
-from app.features.discovery.schemas import PlayerSummary, SessionSummary
 from src.common.enums import Gender, ParticipationStatus, SkillLevel, rank_to_skill
-from src.common.schemas import UtcDatetime
+from src.common.schemas import PlayerSummary, SessionSummary, UtcDatetime
 from src.modules.sessions.records import CreateSessionInput, ParticipationDetail
 
 

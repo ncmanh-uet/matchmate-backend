@@ -66,6 +66,35 @@ jobs:
         run: |
           python -m pytest -q -rs tests/integration/test_member2_postgres.py
           python -m pytest -q -rs tests/sessions/test_concurrency.py -k postgres
+          python -m pytest -q -rs tests/matching/test_concurrency.py -k postgres
+      - name: PostgreSQL ingress smoke test
+        env:
+          MEMBER2_POSTGRES_PASSWORD: test-only
+          MEMBER2_POSTGRES_DB: matchmate
+          MATCHMATE_DOCKER_DATABASE_URL: postgresql+psycopg://matchmate:test-only@postgres:5432/matchmate
+        run: |
+          compose=(docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml)
+          python -m scripts.init_env
+          python -m scripts.prepare_ingress_tls
+          "${compose[@]}" build api
+          "${compose[@]}" up -d --wait postgres
+          "${compose[@]}" run --rm --no-deps api python -m alembic upgrade head
+          "${compose[@]}" run --rm --no-deps api python -m scripts.seed
+          "${compose[@]}" up -d --wait
+          python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
+          python -m scripts.check_ingress
+      - name: Show PostgreSQL ingress logs on failure
+        if: failure()
+        env:
+          MEMBER2_POSTGRES_PASSWORD: test-only
+          MATCHMATE_DOCKER_DATABASE_URL: postgresql+psycopg://matchmate:test-only@postgres:5432/matchmate
+        run: docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml logs
+      - name: Stop PostgreSQL ingress
+        if: always()
+        env:
+          MEMBER2_POSTGRES_PASSWORD: test-only
+          MATCHMATE_DOCKER_DATABASE_URL: postgresql+psycopg://matchmate:test-only@postgres:5432/matchmate
+        run: docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml down -v
 
   docker:
     runs-on: ubuntu-latest

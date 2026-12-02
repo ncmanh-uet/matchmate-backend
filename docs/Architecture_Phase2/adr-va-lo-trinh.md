@@ -1,6 +1,6 @@
 # ADR đề xuất và lộ trình nghiệm thu
 
-> Tất cả ADR bên dưới ở trạng thái **Proposed**. Chưa có quyết định triển khai nào được thực hiện trong lần cập nhật tài liệu này. Mã QA tham chiếu [đề xuất kiến trúc](de-xuat-kien-truc.md).
+> Các ADR dưới đây ghi đề xuất ban đầu. Bản tích hợp ngày 02/12/2026 dùng provider theo module và hàm first-valid trong lớp nghiệp vụ. Mã QA tham chiếu [đề xuất kiến trúc](de-xuat-kien-truc.md). Xem [kiến trúc hiện hành](../kien-truc.md) và [báo cáo tích hợp](../Implementation/phase3-member3.md).
 
 ## ADR-01 - Modular monolith, phân lớp với dependency inversion
 
