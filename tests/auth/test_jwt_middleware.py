@@ -4,8 +4,8 @@ import time
 import jwt
 import pytest
 
-from app.features.auth.route_access import ROUTE_ACCESS, RouteAccess
-from app.main import app
+from src.main import app
+from src.modules.auth.route_access import ROUTE_ACCESS, RouteAccess
 
 NOW = int(time.time())
 

@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app import composition
-from app.db.models import MatchingRequestModel, UserModel, VenueModel
+from src.common.model_registry import MatchingRequestModel, UserModel, VenueModel
 
 NOW = datetime(2030, 11, 2, 10, tzinfo=timezone.utc)
 STARTS_AT = NOW + timedelta(hours=2)

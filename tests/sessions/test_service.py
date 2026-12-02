@@ -3,8 +3,13 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.db.models import MatchingRequestModel, ParticipationModel, SessionModel, UserModel
-from app.domain.errors import DomainError
+from src.common.errors import DomainError
+from src.common.model_registry import (
+    MatchingRequestModel,
+    ParticipationModel,
+    SessionModel,
+    UserModel,
+)
 
 
 def expect_error(code, operation):

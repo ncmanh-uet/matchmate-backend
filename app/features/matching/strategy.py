@@ -2,7 +2,6 @@
 
 from itertools import combinations
 
-from app.domain.enums import Gender, GenderPolicy, PlayType
 from app.features.matching.contracts import (
     MatchingCandidate,
     MatchingRequestRecord,
@@ -10,6 +9,7 @@ from app.features.matching.contracts import (
     PlayerSummary,
     SuggestedMember,
 )
+from src.common.enums import Gender, GenderPolicy, PlayType
 
 CAPACITY = {PlayType.SINGLES: 2, PlayType.DOUBLES: 4}
 MAX_RANK_SPREAD = 2

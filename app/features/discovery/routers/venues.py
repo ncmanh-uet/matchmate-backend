@@ -3,10 +3,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.schemas import ErrorResponse
 from app.features.discovery.contracts import VenueFilter
 from app.features.discovery.schemas import PageResult, VenueQuery, VenueView
 from app.features.discovery.service import DiscoveryService
+from src.common.schemas import ErrorResponse
 
 
 def create_venues_router(provide_service: Callable[..., DiscoveryService]) -> APIRouter:

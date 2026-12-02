@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from app.domain.entities import PlayerSummary as PlayerSummary
-from app.domain.enums import CloseReason, Gender, GenderPolicy, MatchingStatus, PlayType
+from src.common.enums import CloseReason, Gender, GenderPolicy, MatchingStatus, PlayType
+from src.common.records import PlayerSummary as PlayerSummary
 
 
 @dataclass(frozen=True)

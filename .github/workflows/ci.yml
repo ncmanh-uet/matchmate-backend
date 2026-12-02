@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "codex/**"]
   pull_request:
     branches: [main]
 
@@ -32,6 +32,41 @@ jobs:
       - name: Foundation tests
         run: python -m pytest -q
 
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: matchmate
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: matchmate
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U matchmate -d matchmate"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            constraints.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Migration, import and PostgreSQL concurrency
+        env:
+          MATCHMATE_TEST_POSTGRES_URL: postgresql+psycopg://matchmate:test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/matchmate
+        run: |
+          python -m pytest -q -rs tests/integration/test_member2_postgres.py
+          python -m pytest -q -rs tests/sessions/test_concurrency.py -k postgres
+
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -42,18 +77,13 @@ jobs:
         run: docker compose build
       - name: Seed database
         run: docker compose run --rm api python -m scripts.seed
-      - name: Start API
-        run: docker compose up -d
-      - name: Wait for health
-        run: |
-          for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:8000/health && exit 0
-            sleep 2
-          done
-          exit 1
+      - name: Start API and wait for readiness
+        run: docker compose up -d --wait
       - name: Smoke test
         run: |
           api=http://127.0.0.1:8000
+          curl -fsS "$api/health"
+          curl -fsS "$api/ready"
           curl -fsS -X POST $api/auth/register -H 'Content-Type: application/json' \
             -d '{"email":"ci@example.com","password":"password123","display_name":"CI","skill_level":"TB","gender":"MALE"}'
           token=$(curl -fsS -X POST $api/auth/login -H 'Content-Type: application/json' \

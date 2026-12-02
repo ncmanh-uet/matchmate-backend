@@ -2,11 +2,11 @@ from datetime import datetime, timezone
 
 from sqlalchemy import event, update
 
-from app.db.models import UserModel
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.enums import Gender, skill_to_rank
-from app.domain.errors import DatabaseBusyError
-from app.features.auth.infrastructure.player_profile_reader import SqlAlchemyPlayerProfileReader
+from src.common.enums import Gender, skill_to_rank
+from src.common.errors import DatabaseBusyError
+from src.common.model_registry import UserModel
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
 
 
 def test_batch_profiles_only_select_public_fields_and_split_queries(db_session_factory, db_engine):

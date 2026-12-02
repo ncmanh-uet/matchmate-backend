@@ -1,13 +1,13 @@
 from dataclasses import replace
 
-from app.domain.errors import DomainError
-from app.domain.ports import Clock, UnitOfWork
 from app.features.discovery.contracts import (
     DiscoveryRepository,
     Page,
     SessionFilter,
     VenueFilter,
 )
+from src.common.errors import DomainError
+from src.common.ports import Clock, UnitOfWork
 
 
 class DiscoveryService:

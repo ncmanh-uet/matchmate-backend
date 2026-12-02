@@ -4,9 +4,6 @@ from dataclasses import asdict
 from fastapi import APIRouter, Depends, status
 from fastapi.security import HTTPBearer
 
-from app.api.dependencies import provide_current_user_id
-from app.api.schemas import ErrorResponse
-from app.domain.enums import EffectiveStatus, rank_to_skill
 from app.features.matching.contracts import CreateMatchingInput
 from app.features.matching.contracts import MatchingResult as MatchingServiceResult
 from app.features.matching.schemas import (
@@ -16,6 +13,9 @@ from app.features.matching.schemas import (
     MatchingSuggestion,
 )
 from app.features.matching.service import MatchingService
+from src.common.dependencies import provide_current_user_id
+from src.common.enums import EffectiveStatus, rank_to_skill
+from src.common.schemas import ErrorResponse
 
 _UNAUTHORIZED = {401: {"model": ErrorResponse, "description": "UNAUTHORIZED: thiếu hoặc sai token"}}
 _VALIDATION = {

@@ -9,12 +9,20 @@ from alembic.config import Config
 from sqlalchemy import event, func, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.db.models import Base, MatchingRequestModel, ParticipationModel, SessionModel, VenueModel
-from app.db.session import create_session_factory
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.errors import DatabaseBusyError, DatabaseTimeoutError
 from scripts.import_sqlite_to_postgres import import_sqlite
 from scripts.prepare_member2_phase1 import prepare
+from src.common.database import create_session_factory
+from src.common.errors import DatabaseBusyError, DatabaseTimeoutError
+from src.common.model_registry import (
+    Base,
+    MatchingRequestModel,
+    ParticipationModel,
+    SessionModel,
+    VenueModel,
+)
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.auth.repositories.users import lock_user
+from src.modules.sessions.repositories.sessions import lock_session
 
 
 @pytest.fixture
@@ -82,29 +90,29 @@ def test_import_rolls_back_all_tables_on_failure(postgres, source):
             assert connection.scalar(select(func.count()).select_from(table)) == 0
 
 
-@pytest.mark.parametrize("lock_method", ["lock_session", "lock_user"])
+@pytest.mark.parametrize(("lock", "table_name"), [(lock_session, "sessions"), (lock_user, "users")])
 def test_row_lock_uses_independent_connections_and_rolls_back(
-    postgres, source, db_session_factory, lock_method
+    postgres, source, db_session_factory, lock, table_name
 ):
     import_sqlite(source, postgres)
-    model = Base.metadata.tables["sessions" if lock_method == "lock_session" else "users"]
+    model = Base.metadata.tables[table_name]
     first = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
     second = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
     with first.write():
         row_id = first.session.scalar(select(func.min(model.c.id)))
         first_pid = first.session.connection().exec_driver_sql("SELECT pg_backend_pid()").scalar()
-        assert getattr(first, lock_method)(row_id) is True
-        assert getattr(first, lock_method)(2**63 - 1) is False
+        assert lock(first, row_id) is True
+        assert lock(first, 2**63 - 1) is False
         with pytest.raises(DatabaseBusyError), second.write():
             connection = second.session.connection()
             assert connection.exec_driver_sql("SELECT pg_backend_pid()").scalar() != first_pid
             connection.exec_driver_sql("SET LOCAL lock_timeout = '150ms'")
             second.session.add(VenueModel(name="Rollback", address="Test", district_code="TEST"))
             second.session.flush()
-            getattr(second, lock_method)(row_id)
+            lock(second, row_id)
 
     with second.write():
-        assert getattr(second, lock_method)(row_id) is True
+        assert lock(second, row_id) is True
         assert second.session.scalar(select(func.count()).select_from(VenueModel)) == 1
 
 

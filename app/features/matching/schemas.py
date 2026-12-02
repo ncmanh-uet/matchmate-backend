@@ -2,8 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.api.schemas import PlayerSummary, UtcDatetime
-from app.domain.enums import CloseReason, EffectiveStatus, GenderPolicy, MatchingStatus, PlayType
+from src.common.enums import CloseReason, EffectiveStatus, GenderPolicy, MatchingStatus, PlayType
+from src.common.schemas import PlayerSummary, UtcDatetime
 
 IdInt = Annotated[int, Field(strict=True, gt=0, le=9223372036854775807)]
 VndInt = Annotated[int, Field(strict=True, ge=0, le=9223372036854775807)]

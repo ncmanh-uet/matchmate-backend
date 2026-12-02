@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from app.db.models import MatchingRequestModel
+from src.modules.matching.models import MatchingRequestModel
 
 
 class SqlAlchemyMatchingRequestWriter:

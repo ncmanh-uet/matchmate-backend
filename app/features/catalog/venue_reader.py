@@ -3,8 +3,8 @@ from collections.abc import Callable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import VenueModel
 from app.features.catalog.contracts import VenueSummary
+from src.modules.catalog.models import VenueModel
 
 _BATCH_SIZE = 500
 _SUMMARY_COLUMNS = (

@@ -3,16 +3,16 @@ from unittest.mock import MagicMock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.error_handlers import register_error_handlers
-from app.domain.ports import UnitOfWork
-from app.features.auth.contracts import (
+from src.common.error_handlers import register_error_handlers
+from src.common.ports import UnitOfWork
+from src.modules.auth.records import (
     EmailAlreadyExistsError,
     NewUser,
     User,
 )
-from app.features.auth.router import create_auth_router
-from app.features.auth.security import Argon2PasswordHasher
-from app.features.auth.service import AuthService
+from src.modules.auth.routers.auth import create_auth_router
+from src.modules.auth.security import Argon2PasswordHasher
+from src.modules.auth.services.auth import AuthService
 
 
 class FakeUserRepository:

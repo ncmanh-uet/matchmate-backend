@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.db.session import create_db_engine
+from src.common.database import create_db_engine
 
 
 @pytest.mark.parametrize("busy_timeout", [None, 1200])
@@ -42,7 +42,7 @@ def test_pragmas_on_every_connection(
 def test_runtime_engine_uses_explicit_test_database(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'environment.db'}"
     command = (
-        "import json; from app.db.session import engine; "
+        "import json; from src.common.database import engine; "
         "connection=engine.connect(); "
         "print(json.dumps({'database': engine.url.database, "
         "'timeout': connection.exec_driver_sql('PRAGMA busy_timeout').scalar_one()})); "

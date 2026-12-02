@@ -2,15 +2,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Generic, Protocol, TypeVar
 
-from app.domain.entities import PlayerSummary as PlayerSummary
-from app.domain.enums import (
+from app.features.catalog.contracts import VenueSummary as VenueRecord
+from src.common.enums import (
     DisplayStatus,
     Gender,
     GenderPolicy,
     PlayType,
     SessionStatus,
 )
-from app.features.catalog.contracts import VenueSummary as VenueRecord
+from src.common.records import PlayerSummary as PlayerSummary
 
 T = TypeVar("T")
 

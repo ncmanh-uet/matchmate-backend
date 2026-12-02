@@ -2,14 +2,15 @@ from datetime import datetime
 
 from sqlalchemy import select, update
 
-from app.db.models import MatchingRequestModel, ParticipationModel, SessionModel
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.enums import CloseReason, MatchingStatus
 from app.features.matching.contracts import (
     CreateMatchingInput,
     MatchingFilter,
     MatchingRequestRecord,
 )
+from src.common.enums import CloseReason, MatchingStatus
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.matching.models import MatchingRequestModel
+from src.modules.sessions.models import ParticipationModel, SessionModel
 
 
 def to_matching_record(request_model: MatchingRequestModel) -> MatchingRequestRecord:

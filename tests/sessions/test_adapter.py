@@ -4,13 +4,13 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.db.models import ParticipationModel
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.entities import Participation
-from app.domain.enums import Gender, ParticipationStatus
-from app.domain.errors import DomainError
-from app.features.sessions.participation_contracts import CreateParticipationInput
-from app.features.sessions.participation_repository import SqlAlchemyParticipationRepository
+from src.common.enums import Gender, ParticipationStatus
+from src.common.errors import DomainError
+from src.common.model_registry import ParticipationModel
+from src.common.records import Participation
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.sessions.records import CreateParticipationInput
+from src.modules.sessions.repositories.participations import SqlAlchemyParticipationRepository
 
 NOW = datetime(2030, 11, 1, 10, tzinfo=timezone.utc)
 

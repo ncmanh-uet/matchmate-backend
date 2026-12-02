@@ -8,17 +8,17 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app import composition
-from app.db.models import (
+from src.common.database import create_db_engine, create_session_factory
+from src.common.model_registry import (
     MatchingRequestModel,
     ParticipationModel,
     SessionModel,
     UserModel,
     VenueModel,
 )
-from app.db.session import create_db_engine, create_session_factory
-from app.features.auth import dependencies as auth_dependencies
-from app.main import app
+from src.main import app
+from src.modules.auth import dependencies as auth_dependencies
+from src.modules.sessions import dependencies as session_dependencies
 
 
 def database_snapshot(factory):
@@ -188,7 +188,7 @@ def test_payload_validation_priority_while_writer_is_locked(
     contender = create_db_engine(str(db_engine.url), busy_timeout=20)
     try:
         factory = create_session_factory(contender)
-        for module in (auth_dependencies, composition):
+        for module in (auth_dependencies, session_dependencies):
             monkeypatch.setattr(module, "_session_factory", factory)
         with db_engine.connect() as blocker:
             blocker.exec_driver_sql("BEGIN IMMEDIATE")
@@ -221,7 +221,9 @@ def test_detail_exposes_only_the_viewers_participations_to_non_hosts(
     def unexpected_command_service():
         pytest.fail("Session detail must use the read service")
 
-    app.dependency_overrides[composition.provide_session_service] = unexpected_command_service
+    app.dependency_overrides[session_dependencies.provide_session_service] = (
+        unexpected_command_service
+    )
     for actor in ("host", "player", "other"):
         response = client.get(
             f"/sessions/{game_data['first']}", headers=auth_headers(game_data[actor])

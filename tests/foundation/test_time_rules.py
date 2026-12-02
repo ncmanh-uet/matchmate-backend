@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.domain.time_rules import is_valid_time_window, overlaps, to_utc
+from src.common.time_utils import is_valid_time_window, overlaps, to_utc
 
 
 def test_normalizes_offset_to_utc() -> None:

@@ -14,7 +14,7 @@ mốc, kết quả kiểm thử và phân công triển khai Phase 2.
   và kiểm thử rollback khi commit thất bại. Xác nhận năm nhóm hợp đồng tại
   `40f0ee3`, được giữ trong `e9c696e`. Bản khảo sát bắt đầu từ
   `696fbb1683eff430012f4db9db0701ec9a98fb01`.
-  [Hiện trạng và cách chạy kiểm thử](member-1-phase-1.vi.md).
+  [Hiện trạng và cách chạy kiểm thử](phase1-member1.md#6-hiện-trạng-và-hợp-đồng-tại-mốc-phase-1).
 - **Member 2 · Persistence và vận hành.** Đã khảo sát khác biệt SQLite/PostgreSQL,
   chuẩn bị dữ liệu chuyển thử, PostgreSQL cục bộ, thiết kế khóa/snapshot và quy
   trình khôi phục. Đặc tả telemetry gốc tại `7475ef9`.
@@ -130,7 +130,7 @@ cầu xác nhận và việc không lộ email/ngân sách trong danh sách thà
   thời lượng tính giây bằng đồng hồ monotonic, trường chưa đo dùng null hoặc bỏ.
   Request ID và SQLSTATE chỉ dùng trong log/trace đã lọc. Metrics dùng nhãn hữu
   hạn. Không ghi thông tin xác thực, thông tin hồ sơ hoặc nội dung SQL/params.
-  [Đặc tả và tiêu chí kiểm chứng](member2-telemetry-va-backup.md#1-danh-sách-telemetry-đã-chốt).
+  [Đặc tả và tiêu chí kiểm chứng](phase1-member2.md#1-danh-sách-telemetry-đã-chốt).
 - **Ingress và backup.** Demo theo HTTPS proxy → API → PostgreSQL, chỉ ingress
   công khai. Mốc upstream response timeout `30s` và tắt retry upstream cho POST.
   Migration chạy một lần trước API, `/health` dùng cho liveness, readiness kiểm
@@ -138,7 +138,7 @@ cầu xác nhận và việc không lộ email/ngân sách trong danh sách thà
   Member 2** tại `artifacts/backups/` tính từ gốc dự án. Diễn tập dùng dump custom,
   SHA-256 và restore vào DB riêng. Mục tiêu phát hiện DB lỗi ≤30 giây, API sẵn
   sàng ≤60 giây từ khi DB khỏe, RTO ≤30 phút, RPO ≤24 giờ với backup hằng ngày.
-  [Đích lưu và quy trình](member2-telemetry-va-backup.md#2-đích-backup-đã-chốt).
+  [Đích lưu và quy trình](phase1-member2.md#2-đích-backup-đã-chốt).
 
 ## 5. Kiểm thử và bàn giao sang Phase 2
 

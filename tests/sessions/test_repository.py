@@ -3,8 +3,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import ParticipationModel
-from app.features.sessions.participation_repository import SqlAlchemyParticipationRepository
+from src.common.model_registry import ParticipationModel
+from src.modules.sessions.repositories.participations import SqlAlchemyParticipationRepository
 
 START = datetime(2030, 11, 1, 12, tzinfo=timezone.utc)
 

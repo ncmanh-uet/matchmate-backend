@@ -3,8 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.domain.entities import Participation, Session
-from app.domain.enums import (
+from src.common.enums import (
     Gender,
     GenderPolicy,
     ParticipationStatus,
@@ -13,16 +12,17 @@ from app.domain.enums import (
     SkillLevel,
     skill_to_rank,
 )
-from app.domain.errors import DomainError
-from app.features.auth.contracts import PlayerProfile
-from app.features.sessions.domain.policies import (
+from src.common.errors import DomainError
+from src.common.records import Participation, Session
+from src.modules.auth.records import PlayerProfile
+from src.modules.sessions.records import CreateSessionInput, SessionError
+from src.modules.sessions.rules import (
     require_decision_allowed,
     require_host_eligibility,
     require_player_eligibility,
     session_cancellation_time,
     should_withdraw,
 )
-from app.features.sessions.session_contracts import CreateSessionInput, SessionError
 
 STARTS_AT = datetime(2030, 11, 1, 12, tzinfo=timezone.utc)
 

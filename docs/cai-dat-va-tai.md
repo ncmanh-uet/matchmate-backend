@@ -55,7 +55,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m scripts.init_env
 python -m scripts.seed
-python -m uvicorn app.main:app --reload --no-access-log
+python -m uvicorn src.main:app --reload --no-access-log
 ```
 
 | Biến môi trường | Mặc định | Ý nghĩa |

@@ -1,13 +1,13 @@
 import pytest
 from sqlalchemy import select
 
-from app.db.models import MatchingRequestModel, ParticipationModel, SessionModel
-from app.db.session import create_db_engine, create_session_factory
 from app.features.matching.infrastructure.matching_request_writer import (
     SqlAlchemyMatchingRequestWriter,
 )
-from app.features.sessions.participation_dependencies import provide_participation_service
-from app.main import app
+from src.common.database import create_db_engine, create_session_factory
+from src.common.model_registry import MatchingRequestModel, ParticipationModel, SessionModel
+from src.main import app
+from src.modules.sessions.dependencies import provide_participation_service
 
 
 def test_actual_routes_with_jwt_and_full_response(client, auth_headers, game_data):

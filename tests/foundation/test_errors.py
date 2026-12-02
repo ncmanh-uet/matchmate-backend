@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from app.db.errors import is_database_busy
-from app.db.session import create_db_engine
+from src.common.database import create_db_engine
+from src.common.db_errors import is_database_busy
 
 
 @pytest.mark.parametrize(

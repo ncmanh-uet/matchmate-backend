@@ -8,8 +8,8 @@ from pathlib import Path
 from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.db.models import Base
-from app.db.session import DATABASE_URL, create_db_engine
+from src.common.database import DATABASE_URL, create_db_engine
+from src.common.model_registry import Base
 
 _BATCH_SIZE = 500
 _MAX_ID = 2**63 - 1

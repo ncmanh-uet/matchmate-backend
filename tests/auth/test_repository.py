@@ -4,11 +4,11 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import UserModel
-from app.domain.enums import Gender, SkillLevel
-from app.features.auth.contracts import EmailAlreadyExistsError, NewUser
-from app.features.auth.repository import SqlAlchemyUserRepository
-from app.features.auth.security import Argon2PasswordHasher
+from src.common.enums import Gender, SkillLevel
+from src.common.model_registry import UserModel
+from src.modules.auth.records import EmailAlreadyExistsError, NewUser
+from src.modules.auth.repositories.users import SqlAlchemyUserRepository
+from src.modules.auth.security import Argon2PasswordHasher
 
 
 @pytest.fixture

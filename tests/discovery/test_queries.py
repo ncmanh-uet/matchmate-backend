@@ -1,6 +1,6 @@
 from sqlalchemy import event
 
-from app.db.models import VenueModel
+from src.common.model_registry import VenueModel
 
 
 def test_venue_filters_count_and_pagination_are_applied_before_page(

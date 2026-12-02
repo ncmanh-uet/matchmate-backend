@@ -2,7 +2,8 @@
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+from src.common import database
+from src.main import app
 
 
 def test_health() -> None:
@@ -10,6 +11,26 @@ def test_health() -> None:
         response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_readiness_tracks_database_without_affecting_liveness(
+    db_engine, monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(database, "engine", db_engine)
+    with TestClient(app) as client:
+        response = client.get("/ready")
+        assert response.status_code == 200
+        assert response.json() == {"status": "ready"}
+
+        unavailable = database.create_db_engine(f"sqlite:///{tmp_path / 'missing' / 'db.sqlite'}")
+        try:
+            monkeypatch.setattr(database, "engine", unavailable)
+            response = client.get("/ready")
+            assert response.status_code == 503
+            assert response.json()["error"]["code"] == "DATABASE_UNAVAILABLE"
+            assert client.get("/health").status_code == 200
+        finally:
+            unavailable.dispose()
 
 
 def test_documentation_available() -> None:

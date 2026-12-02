@@ -5,9 +5,9 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import VenueModel
-from app.db.session import create_db_engine, create_session_factory
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
+from src.common.database import create_db_engine, create_session_factory
+from src.common.model_registry import VenueModel
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
 
 
 class FakeDatabaseBusy(Exception):

@@ -5,12 +5,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.dependencies import provide_optional_user_id
-from app.api.schemas import ErrorResponse
-from app.domain.enums import rank_to_skill, skill_to_rank
 from app.features.discovery.contracts import SessionFilter, SessionRecord
 from app.features.discovery.schemas import PageResult, SessionQuery, SessionSummary
 from app.features.discovery.service import DiscoveryService
+from src.common.dependencies import provide_optional_user_id
+from src.common.enums import rank_to_skill, skill_to_rank
+from src.common.schemas import ErrorResponse
 
 
 def to_session_filter(query: SessionQuery, viewer_id: int | None) -> SessionFilter:

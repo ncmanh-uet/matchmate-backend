@@ -12,11 +12,12 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import composition
-from app.db.models import ParticipationModel, SessionModel, UserModel, VenueModel
-from app.db.session import create_db_engine, create_session_factory
-from app.features.auth import dependencies as auth_dependencies
-from app.features.auth.tokens import JwtTokenIssuer
-from app.main import app
+from src.common.database import create_db_engine, create_session_factory
+from src.common.model_registry import ParticipationModel, SessionModel, UserModel, VenueModel
+from src.main import app
+from src.modules.auth import dependencies as auth_dependencies
+from src.modules.auth.tokens import JwtTokenIssuer
+from src.modules.sessions import dependencies as session_dependencies
 
 TEST_SECRET = "matchmate-tests-only-secret-32-bytes"
 
@@ -28,6 +29,7 @@ def client(monkeypatch, db_session_factory):
     for module in (
         auth_dependencies,
         composition,
+        session_dependencies,
     ):
         monkeypatch.setattr(module, "_session_factory", db_session_factory)
     saved = app.dependency_overrides.copy()

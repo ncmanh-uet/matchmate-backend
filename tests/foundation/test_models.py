@@ -7,15 +7,14 @@ import pytest
 from sqlalchemy import Engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 
-from app.db.base import Base
-from app.db.models import (
+from src.common.database import Base, create_db_engine, create_session_factory
+from src.common.model_registry import (
     MatchingRequestModel,
     ParticipationModel,
     SessionModel,
     UserModel,
     VenueModel,
 )
-from app.db.session import create_db_engine, create_session_factory
 
 
 @pytest.fixture

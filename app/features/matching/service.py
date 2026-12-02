@@ -1,9 +1,3 @@
-from app.domain.entities import PlayerSummary
-from app.domain.enums import CloseReason, Gender, skill_to_rank
-from app.domain.errors import DomainError
-from app.domain.ports import Clock, UnitOfWork
-from app.domain.time_rules import is_valid_time_window
-from app.features.auth.contracts import PlayerProfile, PlayerProfileReader, PlayerProfilesReader
 from app.features.catalog.contracts import VenueStatusReader
 from app.features.matching.contracts import (
     CreateMatchingInput,
@@ -14,6 +8,12 @@ from app.features.matching.contracts import (
     MatchingStrategy,
 )
 from app.features.matching.strategy import fee_for, find_group, policy_allows
+from src.common.enums import CloseReason, Gender, skill_to_rank
+from src.common.errors import DomainError
+from src.common.ports import Clock, UnitOfWork
+from src.common.records import PlayerSummary
+from src.common.time_utils import is_valid_time_window
+from src.modules.auth.records import PlayerProfile, PlayerProfileReader, PlayerProfilesReader
 
 
 def to_player(profile: PlayerProfile) -> PlayerSummary:

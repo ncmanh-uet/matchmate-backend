@@ -1,41 +1,26 @@
-# Giai đoạn 2 · Bàn giao của Member 2
+# Phase 2 · Bàn giao của Member 2
 
-Phạm vi là nền PostgreSQL, migration, nhập dữ liệu SQLite và kiểm thử trên cơ sở
-dữ liệu thật. Phần SQLite tiếp tục dùng cho kiểm thử hồi quy.
+Member 2 phụ trách kết nối SQLite và PostgreSQL, migration, nhập dữ liệu, Unit of Work và cấu hình chạy. Đợt refactor ngày 02/12/2026 chuyển phần dùng chung sang `src/common/` và đặt ORM model cạnh module sở hữu bảng.
 
-## Những gì đã triển khai
+## Kết nối và lược đồ
 
-- [Cấu hình kết nối](../../app/db/session.py) nhận `DATABASE_URL` cho SQLite
-  hoặc PostgreSQL qua Psycopg 3. PostgreSQL dùng UTC, tối đa 5 kết nối mỗi tiến
-  trình, không mở thêm kết nối vượt pool, chờ kết nối 5 giây. Mặc định chờ khóa
-  5 giây và giới hạn câu lệnh 15 giây. Có thể đặt
-  `POSTGRES_LOCK_TIMEOUT_MS` và `POSTGRES_STATEMENT_TIMEOUT_MS` để kiểm thử.
-- [Alembic](../../alembic.ini) quản lý lược đồ PostgreSQL. Revision
-  [`0001_postgres_schema`](../../migrations/versions/0001_postgres_schema.py)
-  tạo năm bảng, khóa ngoại, các ràng buộc và hai chỉ mục unique có điều kiện cho
-  lượt tham gia và Matching đang hoạt động. PostgreSQL dùng `TIMESTAMPTZ` và
-  Boolean gốc. ID và số tiền dùng `BIGINT` để giữ phạm vi dữ liệu hiện có.
-- [Công cụ nhập](../../scripts/import_sqlite_to_postgres.py) đọc bản sao SQLite
-  ở chế độ chỉ đọc, kiểm tra toàn vẹn và khóa ngoại, rồi nhập vào các bảng
-  PostgreSQL trống theo thứ tự phụ thuộc. Công cụ đối chiếu lại các trường theo
-  từng lô, giữ ID và lịch sử, rồi đặt số bắt đầu tiếp theo của từng cột ID.
-  Nhập và đặt lại ID nằm trong cùng transaction. Lỗi giữa chừng rollback cả
-  đợt nhập. Kết quả CLI chỉ in số bản ghi từng bảng.
-- [Unit of Work](../../app/db/unit_of_work.py) mở PostgreSQL ở `READ COMMITTED`
-  khi ghi và `REPEATABLE READ, READ ONLY` khi đọc. `lock_session(id)` và
-  `lock_user(id)` dùng `SELECT ... FOR UPDATE` trên cùng kết nối với các thao
-  tác ghi. Chúng trả `False` nếu bản ghi không tồn tại và chỉ gọi được trong
-  transaction ghi. SQLite vẫn dùng `BEGIN IMMEDIATE`.
-- Lỗi DB giữ [hợp đồng bàn giao Phase 1](phase1.md#2-hành-vi-và-hợp-đồng-đã-chốt).
-  Hết thời gian chờ pool/khóa, deadlock và serialization failure trả
-  `503 DATABASE_BUSY`. Statement timeout nhận diện từ mã và chẩn đoán cụ thể
-  của server trả `503 DATABASE_TIMEOUT`. Cancellation không rõ nguồn dùng
-  phản hồi 500 chung. Mất kết nối trong commit có thể báo `outcome: unknown`.
+`src/common/database.py` chứa `Base`, engine và session factory. PostgreSQL kết nối qua Psycopg 3, dùng UTC và tối đa 5 kết nối mỗi tiến trình. Pool chờ 5 giây và không mở thêm kết nối vượt giới hạn. Mặc định, PostgreSQL chờ khóa 5 giây và giới hạn câu lệnh ở 15 giây. Hai biến `POSTGRES_LOCK_TIMEOUT_MS` và `POSTGRES_STATEMENT_TIMEOUT_MS` dùng để đổi các ngưỡng này. [Kết nối DB](../../src/common/database.py)
+
+Auth sở hữu `users`, Catalog sở hữu `venues`, Sessions sở hữu `sessions` và `participations`, Matching sở hữu `matching_requests`. Cả năm bảng đăng ký vào cùng `Base.metadata`. Alembic, fixture và các script khởi tạo DB nạp registry trước khi đọc metadata. Repository nhập model từ module sở hữu bảng. [Registry](../../src/common/model_registry.py) · [Môi trường Alembic](../../migrations/env.py)
+
+Revision `0001_postgres_schema` khai báo năm bảng, khóa ngoại và hai chỉ mục unique có điều kiện cho lượt tham gia và nhu cầu Matching đang hoạt động. PostgreSQL dùng `TIMESTAMPTZ`, Boolean gốc và `BIGINT` cho ID và số tiền. Đối chiếu SQL sinh từ metadata cũ và mới trên cả hai dialect cho kết quả giống nhau ở cả năm bảng, constraint và index. [Revision Alembic](../../migrations/versions/0001_postgres_schema.py)
+
+## Giao dịch, khóa và nhập dữ liệu
+
+PostgreSQL dùng `READ COMMITTED` cho giao dịch ghi và `REPEATABLE READ, READ ONLY` cho giao dịch đọc. SQLite mở giao dịch ghi với `BEGIN IMMEDIATE`. Repository Auth chọn hàng user cần khóa, repository Sessions chọn hàng session. Unit of Work thực hiện `SELECT ... FOR UPDATE` trên kết nối của bên gọi, chỉ trong giao dịch ghi. Thao tác khóa trả `False` nếu hàng đã biến mất hoặc ID không tồn tại. [Unit of Work](../../src/common/unit_of_work.py) · [Khóa user](../../src/modules/auth/repositories/users.py) · [Khóa session](../../src/modules/sessions/repositories/sessions.py)
+
+Hết thời gian chờ pool hoặc khóa, deadlock và serialization failure trả `503 DATABASE_BUSY`. Khi mã và thông báo của PostgreSQL xác định được statement timeout, API trả `503 DATABASE_TIMEOUT`. Câu lệnh bị hủy mà chưa rõ nguyên nhân dùng phản hồi 500 chung. Mất kết nối lúc commit có thể trả `outcome: unknown`. [Hợp đồng Phase 1](phase1.md#2-hành-vi-và-hợp-đồng-đã-chốt) · [Xử lý lỗi DB](../../src/common/error_handlers.py)
+
+Script nhập mở bản sao SQLite ở chế độ chỉ đọc và kiểm tra toàn vẹn cùng khóa ngoại. Nó nhập vào các bảng PostgreSQL trống theo thứ tự phụ thuộc, đối chiếu dữ liệu theo từng lô, giữ ID và lịch sử, rồi đặt lại số bắt đầu của mỗi cột ID. Dữ liệu và thay đổi sequence nằm trong một giao dịch. Lỗi giữa chừng làm rollback cả đợt nhập. CLI in số bản ghi từng bảng. [Script nhập](../../scripts/import_sqlite_to_postgres.py)
 
 ## Chạy thử trên máy phát triển
 
-Dùng PowerShell 7 từ thư mục gốc repo. Dùng lại cùng mật khẩu khi khởi động lại
-volume đã tạo. Lệnh dưới đây dùng project, database và cổng riêng cho Giai đoạn 2.
+Các lệnh sau chạy từ gốc repo bằng PowerShell 7. Stack mẫu dùng project và cổng riêng. Khi dùng lại volume đã tạo, nhập lại cùng mật khẩu.
 
 ```powershell
 python -m pip install -r requirements-dev.txt
@@ -55,40 +40,30 @@ python -m scripts.prepare_member2_phase1 --output $sourceDir
 python -m scripts.import_sqlite_to_postgres --source "$sourceDir/migration-source.db"
 ```
 
-Lần nhập mẫu có kết quả mong đợi `venues=1`, `users=3`, `sessions=1`,
-`participations=4`, `matching_requests=3`. Nếu cần chạy lại lần nhập, tạo một
-database đích sạch, trỏ `DATABASE_URL` sang đó và chạy lại migration.
+Bộ mẫu có `venues=1`, `users=3`, `sessions=1`, `participations=4` và `matching_requests=3`. Nếu nhập lại, tạo DB đích trống, trỏ `DATABASE_URL` đến DB đó rồi chạy migration trước.
 
-Để chạy API với dữ liệu vừa nhập, khởi tạo JWT secret bằng
-`python -m scripts.init_env` nếu chưa có, rồi chạy
-`python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` trong cùng shell.
+Khởi tạo JWT secret bằng `python -m scripts.init_env` nếu cần. Sau đó chạy `python -m uvicorn src.main:app --host 127.0.0.1 --port 8000` trong cùng shell. Docker, Compose ingress, script demo và runner đo tải dùng cùng điểm khởi động. [Dockerfile](../../Dockerfile) · [Compose ingress](../../compose.ingress.yaml)
 
-## Kiểm thử và bàn giao bước tích hợp
+`GET /health` kiểm tra tiến trình API. `GET /ready` chạy `SELECT 1` và trả `503 DATABASE_UNAVAILABLE` nếu kết nối hoặc truy vấn lỗi. PostgreSQL áp dụng statement timeout 1 giây riêng cho truy vấn này. Healthcheck của Compose dùng `/ready` với thời hạn 2 giây ở phía client. [Điểm khởi động](../../src/main.py) · [Compose](../../compose.yaml)
 
-Fixture PostgreSQL cần tài khoản có quyền `CREATEDB` trên máy phát triển. Mỗi
-ca tạo một DB tên ngẫu nhiên, chạy Alembic và dọn đúng DB đó khi hoàn tất.
+## Kiểm thử và bàn giao
+
+Fixture PostgreSQL cần vai trò có quyền `CREATEDB`. Mỗi ca tạo một DB có tên ngẫu nhiên, chạy Alembic và dọn DB đó sau khi xong. Job PostgreSQL của GitHub Actions cấp sẵn server và URL cho hai nhóm test dưới đây. [Workflow CI](../../.github/workflows/ci.yml)
 
 ```powershell
 $env:MATCHMATE_TEST_POSTGRES_URL = $env:DATABASE_URL
 Remove-Item Env:DATABASE_URL
-python -m pytest tests/integration/test_member2_postgres.py -q
+python -m pytest -q -rs tests/integration/test_member2_postgres.py
+python -m pytest -q -rs tests/sessions/test_concurrency.py -k postgres
 python -m pytest -q -rs
 python -m ruff check .
 python -m ruff format --check .
 ```
 
-[Bộ test PostgreSQL](../../tests/integration/test_member2_postgres.py) kiểm
-schema khớp metadata, lịch sử và thứ tự cấp ID sau nhập, rollback khi nhập lỗi,
-hai chỉ mục unique, timeout khóa trên hai kết nối riêng, snapshot đọc và
-statement timeout. Ca API đi qua tạo kèo, tạo yêu cầu Matching, xin tham gia,
-duyệt và xác nhận yêu cầu Matching trùng lịch đã được đóng.
+Các ca PostgreSQL đối chiếu schema với metadata, kiểm dữ liệu lịch sử và ID cấp sau nhập, rollback khi nhập lỗi, hai chỉ mục unique có điều kiện, tranh chấp khóa trên hai kết nối, snapshot đọc và statement timeout. Ca API tạo kèo và nhu cầu Matching, xin tham gia, duyệt, rồi kiểm nhu cầu Matching trùng lịch đã đóng. [Test PostgreSQL](../../tests/integration/test_member2_postgres.py)
 
-Ngày 23/11/2026, đã chạy Alembic và nhập bộ SQLite Phase 1 vào database sạch
-trên PostgreSQL Docker **17.11**. Số bản ghi khớp cả năm bảng. Khi bật fixture
-PostgreSQL, toàn bộ suite đạt **417 ca**, gồm 6 ca PostgreSQL mới. Ruff lint,
-Ruff format và `git diff --check` đều đạt.
+Ngày 23/11/2026, lần chạy trên PostgreSQL Docker **17.11** đã áp dụng Alembic và nhập bộ SQLite Phase 1 vào DB sạch. Số bản ghi khớp cả năm bảng. Suite đạt **417 ca**, gồm 6 ca PostgreSQL mới của đợt đó. Ruff và `git diff --check` đạt.
 
-Giai đoạn 3 dùng các thao tác khóa này để tích hợp vào Sessions và Matching.
-Member 1 và Member 3 phụ trách thời điểm gọi khóa và đọc lại dữ liệu sau khóa
-trong use case. CI PostgreSQL, Compose demo có ingress, readiness và đo DB
-thuộc mốc tích hợp. Diễn tập backup/restore thuộc mốc bàn giao sau đó.
+Ngày 02/12/2026, suite sau refactor đạt **419 ca**, bỏ qua **12 ca PostgreSQL** vì máy chưa có DB test. DDL từ ORM khớp mốc `210ca32`, Alembic sinh được SQL offline, OpenAPI giữ nguyên và ba cấu hình Compose qua bước kiểm tra cú pháp. Docker Desktop không khởi động được trong đợt này. Job PostgreSQL mới, build image, HTTPS ingress và diễn tập restore còn chờ chạy trên môi trường có Docker.
+
+Member 1 đã nối giao thức khóa vào Sessions. Member 3 tiếp nhận hàm khóa user để dùng khi tạo nhu cầu Matching, rồi kiểm cuộc đua với thao tác xác nhận lịch. Kịch bản ngắt DB, đo phục hồi và diễn tập backup/restore tiếp tục theo [bàn giao vận hành Phase 1](phase1-member2.md#12-đặc-tả-telemetry-và-quy-trình-backuprestore).

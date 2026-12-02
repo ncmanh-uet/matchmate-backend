@@ -4,15 +4,14 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 
-from app.db.base import Base
-from app.db.models import (
+from src.common.database import Base, create_session_factory, engine
+from src.common.model_registry import (
     ParticipationModel,
     SessionModel,
     UserModel,
     VenueModel,
 )
-from app.db.session import create_session_factory, engine
-from app.features.auth.security import hash_password
+from src.modules.auth.security import hash_password
 
 N_SINGLES = 9
 N_DOUBLES = 21

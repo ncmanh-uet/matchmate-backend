@@ -3,20 +3,6 @@ from datetime import datetime
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import aliased
 
-from app.db.models import (
-    ParticipationModel,
-    SessionModel,
-    UserModel,
-    VenueModel,
-)
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.entities import compute_display_status
-from app.domain.enums import (
-    Gender,
-    GenderPolicy,
-    PlayType,
-    SessionStatus,
-)
 from app.features.discovery.contracts import (
     Page,
     PlayerSummary,
@@ -25,6 +11,17 @@ from app.features.discovery.contracts import (
     VenueFilter,
     VenueRecord,
 )
+from src.common.enums import (
+    Gender,
+    GenderPolicy,
+    PlayType,
+    SessionStatus,
+)
+from src.common.records import compute_display_status
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.auth.models import UserModel
+from src.modules.catalog.models import VenueModel
+from src.modules.sessions.models import ParticipationModel, SessionModel
 
 CAPACITY = {PlayType.SINGLES: 2, PlayType.DOUBLES: 4}
 

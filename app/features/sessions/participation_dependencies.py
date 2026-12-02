@@ -1,1 +1,0 @@
-from app.composition import provide_participation_service as provide_participation_service

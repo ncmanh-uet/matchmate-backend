@@ -45,9 +45,6 @@ def missing_routes(schema):
 def prepare_dataset(engine, users, now):
     from sqlalchemy import select
 
-    from app.db.base import Base
-    from app.db.models import SessionModel, UserModel
-    from app.db.session import create_session_factory
     from scripts.seed import seed_venue
     from scripts.seed_load_data import (
         TEST_PASSWORD,
@@ -57,6 +54,8 @@ def prepare_dataset(engine, users, now):
         get_venues,
         make_users,
     )
+    from src.common.database import Base, create_session_factory
+    from src.common.model_registry import SessionModel, UserModel
 
     Base.metadata.create_all(engine)
     factory = create_session_factory(engine)
@@ -127,7 +126,7 @@ def check_invariants(engine):
 
 
 def run_case(profile, users, output, seed):
-    from app.db.session import create_db_engine
+    from src.common.database import create_db_engine
 
     prefix = output / f"locust-{profile}-{users}u"
     now = datetime.now(timezone.utc)
@@ -159,7 +158,7 @@ def run_case(profile, users, output, seed):
                     sys.executable,
                     "-m",
                     "uvicorn",
-                    "app.main:app",
+                    "src.main:app",
                     "--host",
                     "127.0.0.1",
                     "--port",
@@ -280,7 +279,7 @@ def main():
     )
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    from app.main import app
+    from src.main import app
 
     missing = missing_routes(app.openapi())
     if missing:

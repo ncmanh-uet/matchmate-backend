@@ -5,8 +5,8 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from app.features.auth.security import Argon2PasswordHasher
 from scripts.seed_load_data import TEST_PASSWORD
+from src.modules.auth.security import Argon2PasswordHasher
 
 
 def run_seed(module, directory):
@@ -51,8 +51,8 @@ def test_load_seed_is_idempotent_and_uses_real_auth_hash(tmp_path):
 
 
 def test_demo_seed_does_not_depend_on_fixed_ids(db_session_factory):
-    from app.db.models import VenueModel
     from scripts.seed import seed_venue
+    from src.common.model_registry import VenueModel
 
     with db_session_factory() as db:
         db.add(VenueModel(id=1, name="Sân khác", address="x", district_code="X", is_active=True))

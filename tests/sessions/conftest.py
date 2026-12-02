@@ -1,17 +1,20 @@
 from datetime import datetime, timezone
+from functools import partial
 
 import pytest
 
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.errors import DatabaseBusyError
-from app.features.auth.infrastructure.player_profile_reader import SqlAlchemyPlayerProfileReader
 from app.features.matching.infrastructure.matching_request_writer import (
     SqlAlchemyMatchingRequestWriter,
 )
-from app.features.sessions import participation_dependencies
-from app.features.sessions.participation_repository import SqlAlchemyParticipationRepository
-from app.features.sessions.participation_service import ParticipationService
-from app.main import app
+from src.common.errors import DatabaseBusyError
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.main import app
+from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
+from src.modules.auth.repositories.users import lock_user
+from src.modules.sessions import dependencies as session_dependencies
+from src.modules.sessions.repositories.participations import SqlAlchemyParticipationRepository
+from src.modules.sessions.repositories.sessions import lock_session
+from src.modules.sessions.services.participations import ParticipationService
 
 NOW = datetime(2030, 11, 1, 10, tzinfo=timezone.utc)
 
@@ -39,6 +42,8 @@ def make_service(db_session_factory, clock):
             SqlAlchemyMatchingRequestWriter(lambda: uow.session),
             timer or clock,
             SqlAlchemyPlayerProfileReader(lambda: uow.session),
+            lock_session=partial(lock_session, uow),
+            lock_user=partial(lock_user, uow),
         )
 
     return build
@@ -52,7 +57,5 @@ def service(make_service):
 @pytest.fixture
 def client(client, make_service):
     # Mở rộng client chung bằng Clock cố định cho các ca đúng ranh giới giờ bắt đầu.
-    app.dependency_overrides[participation_dependencies.provide_participation_service] = (
-        make_service
-    )
+    app.dependency_overrides[session_dependencies.provide_participation_service] = make_service
     return client

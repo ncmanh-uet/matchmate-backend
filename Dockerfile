@@ -13,6 +13,7 @@ RUN python -m pip install --no-cache-dir -r requirements.txt \
     && chown app:app /app/data
 
 COPY --chown=app:app app ./app
+COPY --chown=app:app src ./src
 COPY --chown=app:app scripts ./scripts
 COPY --chown=app:app migrations ./migrations
 COPY --chown=app:app alembic.ini ./alembic.ini
@@ -20,4 +21,4 @@ COPY --chown=app:app alembic.ini ./alembic.ini
 USER app
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+CMD ["python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]

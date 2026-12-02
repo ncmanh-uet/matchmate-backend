@@ -18,7 +18,7 @@ thuộc giai đoạn sau. [Báo cáo tổng và corpus Matching](phase1.md).
 
 Tài liệu này đề xuất các hợp đồng để ba thành viên triển khai độc lập và tích hợp
 đúng trách nhiệm. Tham chiếu [bàn giao của Member 1](phase1-member1.md),
-[báo cáo hiện trạng của Member 1](member-1-phase-1.vi.md) và
+[báo cáo hiện trạng của Member 1](phase1-member1.md#6-hiện-trạng-và-hợp-đồng-tại-mốc-phase-1) và
 [kế hoạch triển khai](../Architecture_Phase2/kehoachtrienkhai-VN.md).
 
 **Cập nhật xác nhận phía Member 3 ngày 19/11/2026**, đối chiếu
@@ -444,7 +444,7 @@ Lượt cập nhật này chỉ sửa tài liệu Member 3; không chạy lại 
 
 Ngày đối chiếu: **19/11/2026**, Member 1 `e9c696e`, Member 2 `7475ef9`.
 Member 3 ghi nhận xác nhận chính thức của Member 1 tại mục 1.2–1.3 và chấp nhận
-đặc tả [telemetry Member 2](member2-telemetry-va-backup.md). Không sửa xác nhận
+đặc tả [telemetry Member 2](phase1-member2.md#12-đặc-tả-telemetry-và-quy-trình-backuprestore). Không sửa xác nhận
 thay người khác hoặc yêu cầu xác nhận lại năm nhóm hợp đồng đã chốt.
 
 ### 11.1. Năm nhóm hợp đồng đã chốt ở Phase 1
@@ -527,7 +527,7 @@ khi triển khai; đây là thiết kế Phase 1, chưa tạo instrumentation:
 
 Phía Member 2 đã chốt đặc tả gốc tại `7475ef9`, phía Member 3 xác nhận danh sách,
 đơn vị và ranh giới đo trong mục 11 này. Tech Lead đã chốt phương án context và
-export vào [đặc tả dùng chung](member2-telemetry-va-backup.md). Context xuyên HTTP/DB, ca lỗi, số đo acquisition,
+export vào [đặc tả dùng chung](phase1-member2.md#12-đặc-tả-telemetry-và-quy-trình-backuprestore). Context xuyên HTTP/DB, ca lỗi, số đo acquisition,
 nhãn hữu hạn và redaction là tiêu chí nghiệm thu tương lai, không phải test đã chạy.
 
 ## 12. Checklist hoàn thiện Phase 1 phía Member 3

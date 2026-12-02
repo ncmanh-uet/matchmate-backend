@@ -4,14 +4,14 @@ import pytest
 from sqlalchemy import event, update
 from sqlalchemy.exc import OperationalError
 
-from app.db.models import VenueModel
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.errors import DatabaseBusyError
 from app.features.catalog.contracts import VenueSummary
 from app.features.catalog.venue_reader import (
     SqlAlchemyVenueReader,
     SqlAlchemyVenueStatusReader,
 )
+from src.common.errors import DatabaseBusyError
+from src.common.model_registry import VenueModel
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
 
 
 @pytest.fixture

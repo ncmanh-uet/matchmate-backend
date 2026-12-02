@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.db.types import from_db_utc, to_db_utc
+from src.common.db_types import from_db_utc, to_db_utc
 
 
 def test_to_db_utc_normalizes_offset_datetime():

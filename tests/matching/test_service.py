@@ -6,16 +6,16 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy import select
 
-from app.db.models import MatchingRequestModel, UserModel, VenueModel
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.enums import Gender, GenderPolicy, PlayType, rank_to_skill
-from app.domain.errors import DatabaseBusyError, DomainError
-from app.features.auth.infrastructure.player_profile_reader import SqlAlchemyPlayerProfileReader
 from app.features.catalog.venue_reader import SqlAlchemyVenueStatusReader
 from app.features.matching.contracts import CreateMatchingInput
 from app.features.matching.repository import SqlAlchemyMatchingRepository
 from app.features.matching.service import MatchingService
 from app.features.matching.strategy import find_group
+from src.common.enums import Gender, GenderPolicy, PlayType, rank_to_skill
+from src.common.errors import DatabaseBusyError, DomainError
+from src.common.model_registry import MatchingRequestModel, UserModel, VenueModel
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
 
 NOW = datetime(2030, 11, 2, 10, tzinfo=timezone.utc)
 DATA = CreateMatchingInput(
@@ -184,10 +184,10 @@ def test_strategy_can_be_replaced_in_composition_without_changing_router(
 def test_session_creation_writer_failure_rolls_back_session_and_matching(
     client, auth_headers, db_session_factory, matching_data, monkeypatch
 ):
-    from app.db.models import SessionModel
     from app.features.matching.matching_request_writer import (
         SqlAlchemyMatchingRequestWriter,
     )
+    from src.common.model_registry import SessionModel
 
     original = SqlAlchemyMatchingRequestWriter.close_overlapping
 

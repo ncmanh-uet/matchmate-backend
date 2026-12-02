@@ -7,9 +7,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.api.schemas import PlayerSummary as PlayerSummary
-from app.api.schemas import UtcDatetime
-from app.domain.enums import (
+from src.common.enums import (
     DisplayStatus,
     Gender,
     GenderPolicy,
@@ -17,6 +15,8 @@ from app.domain.enums import (
     SessionStatus,
     SkillLevel,
 )
+from src.common.schemas import PlayerSummary as PlayerSummary
+from src.common.schemas import UtcDatetime
 
 T = TypeVar("T")
 

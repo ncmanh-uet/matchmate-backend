@@ -2,16 +2,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from functools import partial
 from threading import Barrier, Event
 
 import pytest
 from sqlalchemy import event, select
 
-from app.db.models import ParticipationModel, SessionModel
-from app.db.session import create_db_engine, create_session_factory
-from app.db.unit_of_work import SqlAlchemyUnitOfWork
-from app.domain.errors import DatabaseBusyError, DomainError
-from app.features.auth.infrastructure.player_profile_reader import SqlAlchemyPlayerProfileReader
 from app.features.catalog.infrastructure.venue_reader import (
     SqlAlchemyVenueReader,
     SqlAlchemyVenueStatusReader,
@@ -19,9 +15,15 @@ from app.features.catalog.infrastructure.venue_reader import (
 from app.features.matching.infrastructure.matching_request_writer import (
     SqlAlchemyMatchingRequestWriter,
 )
-from app.features.sessions.session_detail_reader import SqlAlchemySessionDetailReader
-from app.features.sessions.session_repository import SqlAlchemySessionRepository
-from app.features.sessions.session_service import SessionService
+from src.common.database import create_db_engine, create_session_factory
+from src.common.errors import DatabaseBusyError, DomainError
+from src.common.model_registry import ParticipationModel, SessionModel
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
+from src.modules.auth.repositories.users import lock_user
+from src.modules.sessions.repositories.details import SqlAlchemySessionDetailReader
+from src.modules.sessions.repositories.sessions import SqlAlchemySessionRepository, lock_session
+from src.modules.sessions.services.sessions import SessionService
 
 
 def outcome(operation):
@@ -152,6 +154,8 @@ def test_approval_against_session_cancellation(
             clock,
             SqlAlchemyVenueStatusReader(lambda: uow.session),
             SqlAlchemyMatchingRequestWriter(lambda: uow.session),
+            lock_session=partial(lock_session, uow),
+            lock_user=partial(lock_user, uow),
         ).cancel(game_data["first"], game_data["host"])
 
     approved, cancelled = run_pair(

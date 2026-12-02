@@ -3,8 +3,8 @@ import os
 from alembic import context
 from sqlalchemy.engine import make_url
 
-from app.db.models import Base
-from app.db.session import create_db_engine
+from src.common.database import create_db_engine
+from src.common.model_registry import Base
 
 database_url = os.getenv("DATABASE_URL")
 if not database_url or make_url(database_url).get_backend_name() != "postgresql":

@@ -16,6 +16,15 @@ def test_application_respects_architecture():
         ({"app/features/a/service.py": "from app.api.schemas import Reply"}, "business layer"),
         ({"app/features/a/domain/strategy.py": "from fastapi import Request"}, "business layer"),
         ({"app/features/a/strategy.py": "from sqlalchemy import select"}, "business layer"),
+        ({"src/modules/a/services/read.py": "from sqlalchemy import select"}, "business layer"),
+        (
+            {"src/modules/a/routers/items.py": "from ..repositories.items import Repository"},
+            "router imports data layer",
+        ),
+        (
+            {"src/modules/a/repositories/items.py": "from ..services.items import Service"},
+            "repository imports upper layer",
+        ),
         (
             {"app/features/a/service.py": "from .venue_reader import Reader"},
             "imports implementation",
@@ -53,6 +62,9 @@ def test_application_respects_architecture():
         "http-schema",
         "http-in-domain",
         "sql-in-flat-strategy",
+        "sql-in-layered-service",
+        "layered-router-to-repository",
+        "layered-repository-to-service",
         "own-flat-reader",
         "own-flat-writer",
         "own-routers-package",
@@ -77,6 +89,8 @@ def test_checker_accepts_composition_and_public_read_contracts(tmp_path):
         "app/features/a/router.py": "from ..b import schemas",
         "app/features/b/contracts.py": "from typing import Protocol",
         "app/features/a/infrastructure/read.py": "from app.db.models import VenueModel",
+        "src/modules/c/services/items.py": "from ..repositories.items import Repository",
+        "src/modules/c/dependencies.py": "from src.modules.d.repositories.items import Repository",
     }
     for name, content in files.items():
         path = tmp_path / name

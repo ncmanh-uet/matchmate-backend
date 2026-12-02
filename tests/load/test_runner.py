@@ -3,10 +3,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import func, select
 
-from app.db.models import ParticipationModel, SessionModel, UserModel, VenueModel
-from app.features.auth.security import Argon2PasswordHasher
 from scripts.run_kaggle_load_test import check_invariants, missing_routes, prepare_dataset
 from scripts.seed_load_data import TEST_PASSWORD
+from src.common.model_registry import ParticipationModel, SessionModel, UserModel, VenueModel
+from src.modules.auth.security import Argon2PasswordHasher
 
 
 @pytest.mark.parametrize("users", [10, 100])

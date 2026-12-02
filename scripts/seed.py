@@ -1,8 +1,7 @@
 from sqlalchemy import select
 
-from app.db.base import Base
-from app.db.models import VenueModel
-from app.db.session import create_session_factory, engine
+from src.common.database import Base, create_session_factory, engine
+from src.common.model_registry import VenueModel
 
 DEMO_TAG = "DEMO"
 

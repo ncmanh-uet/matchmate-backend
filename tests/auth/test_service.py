@@ -2,15 +2,15 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.domain.enums import Gender, SkillLevel
-from app.domain.ports import UnitOfWork
-from app.features.auth.contracts import (
+from src.common.enums import Gender, SkillLevel
+from src.common.ports import UnitOfWork
+from src.modules.auth.records import (
     EmailAlreadyExistsError,
     NewUser,
     User,
 )
-from app.features.auth.security import Argon2PasswordHasher
-from app.features.auth.service import AuthService
+from src.modules.auth.security import Argon2PasswordHasher
+from src.modules.auth.services.auth import AuthService
 
 
 class FakeUserRepository:

@@ -213,7 +213,7 @@ refactor, kết quả test và lỗi tích hợp còn mở cho member1/2.
 
 Phase3 tiếp tục lấy khóa user chung khi tạo Matching, đọc lại Clock/hồ sơ/lịch
 sau khóa, kiểm tranh chấp Matching với tạo kèo/phê duyệt trên PostgreSQL và
-triển khai telemetry HTTP/Matching theo [đặc tả chung](member2-telemetry-va-backup.md).
+triển khai telemetry HTTP/Matching theo [đặc tả chung](phase1-member2.md#12-đặc-tả-telemetry-và-quy-trình-backuprestore).
 Snapshot đọc PostgreSQL, hook DB, migration/import và fixture do member2 phối hợp
 triển khai. Kết quả SQLite không thay thế bằng chứng PostgreSQL.
 
@@ -593,7 +593,7 @@ git diff --cached --check
   working tree và staged diff đạt.
 
 Kiểm tra định dạng toàn repo như CI ban đầu phát hiện thiếu dòng trống giữa
-hai lớp trong code mẫu của `member-1-phase-1.md` và `member-1-phase-1.vi.md`.
+hai lớp trong code mẫu của [báo cáo Phase 1 của Member 1](phase1-member1.md#6-hiện-trạng-và-hợp-đồng-tại-mốc-phase-1).
 Đã thêm đúng một dòng trống mỗi file, giữ nguyên nội dung thiết kế và chạy lại
 kiểm tra định dạng đạt. Không sửa thêm code ứng dụng sau lần chạy hồi quy.
 

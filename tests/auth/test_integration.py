@@ -3,10 +3,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import UserModel
-from app.features.auth import dependencies
-from app.features.auth.security import Argon2PasswordHasher
-from app.main import app
+from src.common.model_registry import UserModel
+from src.main import app
+from src.modules.auth import dependencies
+from src.modules.auth.security import Argon2PasswordHasher
 
 
 def test_password_work_runs_outside_database_transactions(client, db_engine, monkeypatch):

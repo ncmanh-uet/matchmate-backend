@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.features.auth.schemas import RegisterRequest
+from src.modules.auth.schemas import RegisterRequest
 
 
 def valid_register_data() -> dict[str, str]:
