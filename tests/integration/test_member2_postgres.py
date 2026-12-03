@@ -6,13 +6,18 @@ from threading import Event
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import event, func, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import create_engine, event, func, select, update
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from scripts.import_sqlite_to_postgres import import_sqlite
 from scripts.prepare_member2_phase1 import prepare
 from src.common.database import create_session_factory
-from src.common.errors import DatabaseBusyError, DatabaseTimeoutError
+from src.common.errors import DatabaseBusyError, DatabaseTimeoutError, DatabaseUnavailableError
+from src.common.metrics import (
+    db_acquire_duration,
+    db_lock_acquire_duration,
+    db_transaction_duration,
+)
 from src.common.model_registry import (
     Base,
     MatchingRequestModel,
@@ -20,6 +25,7 @@ from src.common.model_registry import (
     SessionModel,
     VenueModel,
 )
+from src.common.telemetry import RequestObservation, request_observation
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.auth.repositories.users import lock_user
 from src.modules.sessions.repositories.sessions import lock_session
@@ -92,8 +98,12 @@ def test_import_rolls_back_all_tables_on_failure(postgres, source):
 
 @pytest.mark.parametrize(("lock", "table_name"), [(lock_session, "sessions"), (lock_user, "users")])
 def test_row_lock_uses_independent_connections_and_rolls_back(
-    postgres, source, db_session_factory, lock, table_name
+    postgres, source, db_session_factory, lock, table_name, monkeypatch
 ):
+    observations = []
+    monkeypatch.setattr(
+        db_lock_acquire_duration, "observe", lambda duration, labels: observations.append(labels)
+    )
     import_sqlite(source, postgres)
     model = Base.metadata.tables[table_name]
     first = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
@@ -114,6 +124,48 @@ def test_row_lock_uses_independent_connections_and_rolls_back(
     with second.write():
         assert lock(second, row_id) is True
         assert second.session.scalar(select(func.count()).select_from(VenueModel)) == 1
+
+    target = {"sessions": "session", "users": "user"}[table_name]
+    outcomes = ("acquired", "missing", "timeout", "acquired")
+    assert observations == [("postgresql", target, outcome) for outcome in outcomes]
+
+
+def test_pool_timeout_and_unknown_commit_are_observed(postgres, monkeypatch):
+    engine = create_engine(postgres.url, pool_size=1, max_overflow=0, pool_timeout=0.1)
+    uow = SqlAlchemyUnitOfWork(create_session_factory(engine), DatabaseBusyError)
+    acquisition = []
+    transactions = []
+    monkeypatch.setattr(
+        db_acquire_duration, "observe", lambda duration, labels: acquisition.append(labels)
+    )
+    monkeypatch.setattr(
+        db_transaction_duration, "observe", lambda duration, labels: transactions.append(labels)
+    )
+    observation = RequestObservation("request-id", "/sessions", "POST")
+    token = request_observation.set(observation)
+
+    @event.listens_for(engine, "commit")
+    def lose_connection(_connection):
+        raise OperationalError("private statement", {}, Exception(), connection_invalidated=True)
+
+    try:
+        with engine.connect():
+            with pytest.raises(DatabaseBusyError), uow.write():
+                pytest.fail("The unit of work entered with an exhausted pool")
+
+        with pytest.raises(DatabaseUnavailableError) as commit_error, uow.write():
+            uow.commit()
+        assert commit_error.value.outcome_unknown is True
+    finally:
+        request_observation.reset(token)
+        engine.dispose()
+
+    assert acquisition == [("postgresql", "timeout"), ("postgresql", "acquired")]
+    assert transactions == [("postgresql", "write", "unknown")]
+    assert observation.database_errors == [
+        {"db_phase": "acquire", "db_error_kind": "pool_timeout", "db_sqlstate": None},
+        {"db_phase": "commit", "db_error_kind": "unavailable", "db_sqlstate": None},
+    ]
 
 
 def test_postgres_snapshot_and_statement_timeout(db_session_factory):

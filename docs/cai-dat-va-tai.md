@@ -104,15 +104,15 @@ Kết quả từng lượt và `summary.md` được ghi vào `artifacts/` (Git 
 python -m scripts.init_env
 python -m scripts.prepare_ingress_tls
 docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml build api
-docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml up -d --wait postgres
-docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml run --rm --no-deps api python -m alembic upgrade head
-docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml run --rm --no-deps api python -m scripts.seed
-docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml up -d --wait
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml up -d --wait --no-build
+docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml exec -T api python -m scripts.seed
 python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
 python -m scripts.check_ingress
 ```
 
-Compose công bố cổng của Nginx. API và PostgreSQL ở mạng backend. `/metrics` chỉ dùng trực tiếp qua API nội bộ, ví dụ từ container API để kiểm tra việc xuất histogram.
+Compose chờ PostgreSQL sẵn sàng rồi chạy tác vụ `migrate`. API chỉ khởi động sau khi Alembic thoát với mã 0. Lệnh seed trong ví dụ dành cho DB demo mới. Để nhập lịch sử SQLite vào DB trống, chạy quy trình import trước khi đưa stack vào phục vụ và dùng dữ liệu sân đã nhập. Với image phát hành, đặt `MATCHMATE_API_IMAGE` bằng tham chiếu `repository@sha256:…`, pull tham chiếu đó và bắt đầu từ lệnh `up --no-build`. Tác vụ migration và API dùng chung tham chiếu. [Quy trình import và kiểm chứng image](Implementation/phase3-member2.md)
+
+Compose công bố cổng của Nginx. Nginx gọi API qua mạng backend, còn API và tác vụ `migrate` kết nối PostgreSQL qua mạng database riêng. `/metrics` chỉ dùng trực tiếp qua API nội bộ, ví dụ từ container API để kiểm tra việc xuất histogram.
 
 ```bash
 docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"

@@ -94,10 +94,12 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 
 **Thành viên 2 — Lưu trữ trên PostgreSQL**
 
-- [ ] Kết nối ứng dụng với PostgreSQL qua cấu hình môi trường. Xác minh lời gọi khóa sử dụng cùng giao dịch cơ sở dữ liệu với thao tác thay đổi dữ liệu; xác nhận hành vi hết thời gian chờ khóa và rollback bằng các kết nối độc lập.
-- [ ] Bổ sung kiểm thử nhanh cho di chuyển và khởi động có thể tái lập vào cấu hình Compose/CI hiện có. Chạy nhập dữ liệu trên cơ sở dữ liệu mới và xác nhận thao tác thêm bản ghi mới nhận được ID hợp lệ sau khi nhập.
-- [ ] Chạy di chuyển như một tác vụ duy nhất trước khi API khởi động. Build và kiểm thử nhanh đúng image có mã digest dự kiến phát hành. Giữ `/health` để kiểm tra tiến trình còn hoạt động và bổ sung phép kiểm tra cơ sở dữ liệu sẵn sàng có giới hạn thời gian. Chỉ công khai cổng vào trong cấu trúc triển khai demo.
-- [ ] Bổ sung phép đo thời gian chờ nhóm kết nối DB, thời gian chờ khóa và thời lượng giao dịch cho đợt đo kiểm hiệu năng chung. Đưa lint, kiểm thử kiến trúc, hồi quy SQLite và tích hợp PostgreSQL vào CI.
+- [x] Kết nối ứng dụng với PostgreSQL qua cấu hình môi trường. Kiểm tra lời gọi khóa dùng cùng giao dịch với thao tác ghi. Xác minh timeout và rollback bằng các kết nối độc lập.
+- [x] Bổ sung kiểm thử migration và khởi động vào Compose/CI. Nhập dữ liệu trên DB mới và xác nhận bản ghi mới nhận ID hợp lệ.
+- [x] Chạy migration một lần trước khi API khởi động. Kiểm thử hai dịch vụ bằng cùng digest image ứng viên. Giữ `/health` cho tiến trình và giới hạn thời gian kiểm tra DB ở `/ready`. Chỉ công bố cổng ingress trong stack demo.
+- [x] Bổ sung histogram thời gian lấy kết nối, thời gian lấy khóa hàng và thời lượng giao dịch cho benchmark chung. Đưa lint, kiểm thử kiến trúc, hồi quy SQLite và tích hợp PostgreSQL vào CI.
+
+[Bàn giao và kết quả nghiệm thu Member 2 ngày 03/12/2026](../Implementation/phase3-member2.md)
 
 **Thành viên 3 — Matching và Discovery**
 

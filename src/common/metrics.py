@@ -60,12 +60,30 @@ matching_candidates = Histogram(
     "matching_candidate_count", MATCHING_CANDIDATE_BUCKETS, ("outcome",)
 )
 
+DB_DURATION_BUCKETS = (0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 15.0)
+db_acquire_duration = Histogram(
+    "db_acquire_duration_seconds", DB_DURATION_BUCKETS, ("dialect", "outcome")
+)
+db_lock_acquire_duration = Histogram(
+    "db_lock_acquire_duration_seconds", DB_DURATION_BUCKETS, ("dialect", "lock_target", "outcome")
+)
+db_transaction_duration = Histogram(
+    "db_transaction_duration_seconds", DB_DURATION_BUCKETS, ("dialect", "mode", "outcome")
+)
+
 
 def render_metrics() -> str:
     return (
         "\n".join(
             line
-            for histogram in (http_duration, matching_duration, matching_candidates)
+            for histogram in (
+                http_duration,
+                matching_duration,
+                matching_candidates,
+                db_acquire_duration,
+                db_lock_acquire_duration,
+                db_transaction_duration,
+            )
             for line in histogram.lines()
         )
         + "\n"

@@ -77,10 +77,14 @@ jobs:
           python -m scripts.init_env
           python -m scripts.prepare_ingress_tls
           "${compose[@]}" build api
-          "${compose[@]}" up -d --wait postgres
-          "${compose[@]}" run --rm --no-deps api python -m alembic upgrade head
-          "${compose[@]}" run --rm --no-deps api python -m scripts.seed
-          "${compose[@]}" up -d --wait
+          image_id=$(docker image inspect --format '{{.Id}}' matchmate-ingress-api:local)
+          "${compose[@]}" up -d --wait --no-build
+          for service in migrate api; do
+            container=$("${compose[@]}" ps -a -q "$service")
+            test "$(docker container inspect --format '{{.Image}}' "$container")" = "$image_id"
+          done
+          echo "PostgreSQL smoke-tested API image: $image_id"
+          "${compose[@]}" exec -T api python -m scripts.seed
           python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
           python -m scripts.check_ingress
       - name: Show PostgreSQL ingress logs on failure

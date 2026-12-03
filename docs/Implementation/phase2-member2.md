@@ -67,3 +67,5 @@ Ngày 23/11/2026, lần chạy trên PostgreSQL Docker **17.11** đã áp dụng
 Ngày 02/12/2026, suite sau refactor đạt **419 ca**, bỏ qua **12 ca PostgreSQL** vì máy chưa có DB test. DDL từ ORM khớp mốc `210ca32`, Alembic sinh được SQL offline, OpenAPI giữ nguyên và ba cấu hình Compose qua bước kiểm tra cú pháp. Docker Desktop không khởi động được trong đợt này. Job PostgreSQL mới, build image, HTTPS ingress và diễn tập restore còn chờ chạy trên môi trường có Docker.
 
 Member 1 đã nối giao thức khóa vào Sessions. Member 3 dùng lại hàm khóa user khi tạo nhu cầu Matching. [Kiểm thử tranh chấp Matching](phase3-member3.md) Kịch bản ngắt DB, đo phục hồi và diễn tập backup/restore tiếp tục theo [bàn giao vận hành Phase 1](phase1-member2.md#12-đặc-tả-telemetry-và-quy-trình-backuprestore).
+
+Kết quả chạy lại PostgreSQL sau refactor và quy trình triển khai hiện hành ở [bàn giao Phase 3](phase3-member2.md).

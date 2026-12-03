@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.common.database import create_db_engine, create_session_factory
+from src.common.metrics import db_acquire_duration, db_transaction_duration
 from src.common.model_registry import VenueModel
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 
@@ -180,3 +181,32 @@ def test_cannot_commit_twice(
             uow.commit()
 
     assert count_venues(db_session_factory) == 1
+
+
+def test_metrics_observe_completed_transactions_without_affecting_database(
+    uow: SqlAlchemyUnitOfWork, db_session_factory: sessionmaker[Session], monkeypatch
+) -> None:
+    acquisitions = []
+    observations = []
+
+    def failing_acquire_export(duration, labels):
+        acquisitions.append((duration, labels))
+        raise RuntimeError("metrics unavailable")
+
+    monkeypatch.setattr(db_acquire_duration, "observe", failing_acquire_export)
+    monkeypatch.setattr(
+        db_transaction_duration, "observe", lambda duration, labels: observations.append(labels)
+    )
+
+    with uow.write():
+        uow.session.add(make_venue("Sân đã commit"))
+        uow.commit()
+    with uow.read():
+        assert uow.session.scalar(select(func.count()).select_from(VenueModel)) == 1
+
+    assert count_venues(db_session_factory) == 1
+    assert len(acquisitions) == 2
+    assert all(
+        duration >= 0 and labels == ("sqlite", "acquired") for duration, labels in acquisitions
+    )
+    assert observations == [("sqlite", "write", "committed"), ("sqlite", "read", "rolled_back")]

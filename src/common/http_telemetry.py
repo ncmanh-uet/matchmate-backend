@@ -76,6 +76,8 @@ class RequestTelemetryMiddleware:
             "request_duration_seconds": duration,
             "error_code": error_code,
         }
+        if observation.database_errors:
+            event["db_errors"] = observation.database_errors
         if observation.matching_outcome is not None:
             labels = (observation.matching_outcome,)
             count = observation.matching_candidate_count

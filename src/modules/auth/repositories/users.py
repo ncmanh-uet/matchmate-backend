@@ -29,7 +29,7 @@ def to_user(model: UserModel) -> User:
 
 
 def lock_user(uow: SqlAlchemyUnitOfWork, row_id: int) -> bool:
-    return uow.lock_row(UserModel.id, row_id)
+    return uow.lock_row(UserModel.id, row_id, target="user")
 
 
 class SqlAlchemyUserRepository:

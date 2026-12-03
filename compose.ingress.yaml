@@ -3,6 +3,7 @@ name: matchmate-phase2-ingress
 services:
   api:
     build: .
+    image: ${MATCHMATE_API_IMAGE:-matchmate-ingress-api:local}
     environment:
       DATABASE_URL: sqlite:////app/data/matchmate.db
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run python -m scripts.init_env first}

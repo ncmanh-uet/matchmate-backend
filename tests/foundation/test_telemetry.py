@@ -1,5 +1,9 @@
 import json
+import sqlite3
 from unittest.mock import Mock
+
+from sqlalchemy import event
+from sqlalchemy.exc import OperationalError
 
 from src import main
 from src.common import http_telemetry
@@ -47,5 +51,28 @@ def test_handled_validation_and_database_errors_are_correlated(client, monkeypat
         ("/auth/register", "VALIDATION_ERROR"),
         ("/ready", "DATABASE_UNAVAILABLE"),
     ]
-    for event, response in zip(events, (invalid, not_ready)):
-        assert event["request_id"] == response.json()["error"]["request_id"]
+    for observation, response in zip(events, (invalid, not_ready)):
+        assert observation["request_id"] == response.json()["error"]["request_id"]
+
+
+def test_database_error_is_correlated_and_redacted(client, db_engine, monkeypatch):
+    logger = Mock()
+    monkeypatch.setattr(http_telemetry, "logger", logger)
+
+    @event.listens_for(db_engine, "before_cursor_execute")
+    def reject_read(_connection, _cursor, statement, _params, _context, _many):
+        if statement.startswith("SELECT"):
+            driver_error = sqlite3.OperationalError("private driver message")
+            driver_error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+            raise OperationalError("private SQL", {}, driver_error)
+
+    response = client.get("/venues")
+    assert response.status_code == 503
+    message = logger.info.call_args.args[0]
+    observation = json.loads(message)
+    assert observation["request_id"] == response.headers["X-Request-ID"]
+    assert observation["error_code"] == "DATABASE_BUSY"
+    assert observation["db_errors"] == [
+        {"db_phase": "execute", "db_error_kind": "busy", "db_sqlstate": None},
+    ]
+    assert "private" not in message

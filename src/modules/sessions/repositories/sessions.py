@@ -13,7 +13,7 @@ from src.modules.sessions.repositories.participations import SqlAlchemyParticipa
 
 
 def lock_session(uow: SqlAlchemyUnitOfWork, row_id: int) -> bool:
-    return uow.lock_row(SessionModel.id, row_id)
+    return uow.lock_row(SessionModel.id, row_id, target="session")
 
 
 class SqlAlchemySessionRepository:

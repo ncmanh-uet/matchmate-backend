@@ -93,10 +93,12 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 **Member 2 — PostgreSQL persistence**
 
-- [ ] Connect the application to PostgreSQL through environment configuration. Verify lock calls use the same database transaction as the mutation, and confirm lock timeout and rollback behavior with independent connections.
-- [ ] Add a reproducible migration and startup smoke test to the existing Compose/CI setup. Run the import on a fresh database and confirm a new insert receives a valid ID after import.
-- [ ] Run migration as a single job before API startup. Build and smoke-test the same image digest intended for release. Keep `/health` for process liveness and add a bounded database readiness probe. Expose only ingress in the demo topology.
-- [ ] Add DB pool wait, lock wait, and transaction duration measurements for the shared benchmark. Wire lint, architecture tests, SQLite regressions, and PostgreSQL integration into CI.
+- [x] Connect the application to PostgreSQL through environment configuration. Verify lock calls use the same database transaction as the mutation, and confirm lock timeout and rollback behavior with independent connections.
+- [x] Add a reproducible migration and startup smoke test to the existing Compose/CI setup. Run the import on a fresh database and confirm a new insert receives a valid ID after import.
+- [x] Run migration as a single job before API startup. Smoke-test the same pinned candidate image in both services. Keep `/health` for liveness and a bounded database readiness probe. Publish only ingress ports in the demo topology.
+- [x] Add connection acquisition, row lock acquisition and transaction duration histograms for the shared benchmark. Wire lint, architecture tests, SQLite regressions and PostgreSQL integration into CI.
+
+[Member 2 handoff and local verification · 3 December 2026](../Implementation/phase3-member2.md)
 
 **Member 3 — Matching and Discovery**
 
