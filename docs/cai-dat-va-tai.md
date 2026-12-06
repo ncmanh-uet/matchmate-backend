@@ -107,12 +107,14 @@ docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml build ap
 docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml up -d --wait --no-build
 docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml exec -T api python -m scripts.seed
 python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
-python -m scripts.check_ingress
+python -m scripts.check_ingress --compose-file compose.ingress.yaml --compose-file compose.ingress.postgres.yaml
 ```
 
 Compose chờ PostgreSQL sẵn sàng rồi chạy tác vụ `migrate`. API chỉ khởi động sau khi Alembic thoát với mã 0. Lệnh seed trong ví dụ dành cho DB demo mới. Để nhập lịch sử SQLite vào DB trống, chạy quy trình import trước khi đưa stack vào phục vụ và dùng dữ liệu sân đã nhập. Với image phát hành, đặt `MATCHMATE_API_IMAGE` bằng tham chiếu `repository@sha256:…`, pull tham chiếu đó và bắt đầu từ lệnh `up --no-build`. Tác vụ migration và API dùng chung tham chiếu. [Quy trình import và kiểm chứng image](Implementation/phase3-member2.md)
 
 Compose công bố cổng của Nginx. Nginx gọi API qua mạng backend, còn API và tác vụ `migrate` kết nối PostgreSQL qua mạng database riêng. `/metrics` chỉ dùng trực tiếp qua API nội bộ, ví dụ từ container API để kiểm tra việc xuất histogram.
+
+Smoke test dùng các file Compose để kiểm tra cùng mã tương quan xuất hiện trong log Nginx và API, đồng thời xác nhận thông tin thử nghiệm nhạy cảm đã được loại khỏi log và phản hồi lỗi. [Kết quả nghiệm thu Phase 4](Implementation/phase4-member3.md#demo-qua-https)
 
 ```bash
 docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"

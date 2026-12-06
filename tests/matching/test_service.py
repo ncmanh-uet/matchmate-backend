@@ -35,6 +35,22 @@ DATA = CreateMatchingInput(
 
 
 @pytest.fixture
+def matching_payload(monkeypatch):
+    monkeypatch.setattr(
+        matching_dependencies, "SystemClock", lambda: SimpleNamespace(now=lambda: NOW)
+    )
+    return {
+        "venue_id": DATA.venue_id,
+        "starts_at": DATA.starts_at.isoformat(),
+        "ends_at": DATA.ends_at.isoformat(),
+        "play_type": DATA.play_type,
+        "proposed_fee_male_vnd": DATA.proposed_fee_male_vnd,
+        "proposed_fee_female_vnd": DATA.proposed_fee_female_vnd,
+        "budget_max_vnd": DATA.budget_max_vnd,
+    }
+
+
+@pytest.fixture
 def matching_data(db_session_factory):
     with db_session_factory.begin() as db:
         db.add(VenueModel(id=10, name="Sân", address="Địa chỉ", district_code="CAU_GIAY"))
@@ -138,6 +154,29 @@ def test_failure_after_replacement_rolls_back_new_request_and_keeps_old(
         assert [(r.id, r.status, r.closed_reason) for r in requests] == [(900, "ACTIVE", None)]
 
 
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+def test_failed_replacement_through_http_keeps_original_request(
+    client, auth_headers, db_session_factory, matching_data, matching_payload, monkeypatch
+):
+    select_group = Mock(side_effect=RuntimeError("private matching failure"))
+    monkeypatch.setattr(rules, "find_group", select_group)
+
+    response = client.post("/matching/requests", headers=auth_headers(100), json=matching_payload)
+
+    select_group.assert_called_once()
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
+    assert "private matching failure" not in response.text
+    with db_session_factory() as db:
+        requests = db.scalars(
+            select(MatchingRequestModel).where(MatchingRequestModel.user_id == 100)
+        ).all()
+        assert [(r.id, r.status, r.closed_reason, r.closed_at) for r in requests] == [
+            (900, "ACTIVE", None, None)
+        ]
+
+
 @pytest.mark.parametrize(
     "state,code", [("missing", "UNAUTHORIZED"), ("unspecified", "PROFILE_INCOMPLETE")]
 )
@@ -171,27 +210,22 @@ def test_catalog_errors_are_preserved(db_session_factory, matching_data, venue_i
 
 @pytest.mark.parametrize(("available", "outcome"), [(True, "suggested"), (False, "no_suggestion")])
 def test_matching_observes_filtered_candidates_and_selection_through_http(
-    client, auth_headers, db_session_factory, matching_data, monkeypatch, available, outcome
+    client,
+    auth_headers,
+    db_session_factory,
+    matching_data,
+    matching_payload,
+    monkeypatch,
+    available,
+    outcome,
 ):
     if not available:
         with db_session_factory.begin() as session:
             for request_id in (200, 210):
                 session.delete(session.get(MatchingRequestModel, request_id))
-    monkeypatch.setattr(
-        matching_dependencies, "SystemClock", lambda: SimpleNamespace(now=lambda: NOW)
-    )
     logger = Mock()
     monkeypatch.setattr(http_telemetry, "logger", logger)
-    payload = {
-        "venue_id": DATA.venue_id,
-        "starts_at": DATA.starts_at.isoformat(),
-        "ends_at": DATA.ends_at.isoformat(),
-        "play_type": DATA.play_type,
-        "proposed_fee_male_vnd": DATA.proposed_fee_male_vnd,
-        "proposed_fee_female_vnd": DATA.proposed_fee_female_vnd,
-        "budget_max_vnd": DATA.budget_max_vnd,
-    }
-    response = client.post("/matching/requests", headers=auth_headers(100), json=payload)
+    response = client.post("/matching/requests", headers=auth_headers(100), json=matching_payload)
     assert response.status_code == 201, response.text
     assert (response.json()["suggestion"] is not None) is available
     event = json.loads(logger.info.call_args.args[0])

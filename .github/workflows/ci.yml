@@ -67,7 +67,7 @@ jobs:
           python -m pytest -q -rs tests/integration/test_member2_postgres.py
           python -m pytest -q -rs tests/sessions/test_concurrency.py -k postgres
           python -m pytest -q -rs tests/matching/test_concurrency.py -k postgres
-          python -m pytest -q -rs tests/integration/test_phase1_matching_corpus.py tests/discovery/test_queries.py -k postgres
+          python -m pytest -q -rs tests/integration/test_phase1_matching_corpus.py tests/discovery/test_queries.py tests/matching/test_service.py tests/foundation/test_matching_request_writer.py -k postgres
       - name: PostgreSQL ingress smoke test
         env:
           MEMBER2_POSTGRES_PASSWORD: test-only
@@ -87,7 +87,7 @@ jobs:
           echo "PostgreSQL smoke-tested API image: $image_id"
           "${compose[@]}" exec -T api python -m scripts.seed
           python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
-          python -m scripts.check_ingress
+          python -m scripts.check_ingress --compose-file compose.ingress.yaml --compose-file compose.ingress.postgres.yaml
       - name: Show PostgreSQL ingress logs on failure
         if: failure()
         env:
@@ -136,7 +136,7 @@ jobs:
           docker compose -f compose.ingress.yaml up -d --wait
           docker compose -f compose.ingress.yaml exec -T ingress nginx -t
           python3 -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
-          python3 -m scripts.check_ingress
+          python3 -m scripts.check_ingress --compose-file compose.ingress.yaml
       - name: Show ingress logs on failure
         if: failure()
         run: docker compose -f compose.ingress.yaml logs api ingress
