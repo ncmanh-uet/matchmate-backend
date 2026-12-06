@@ -8,7 +8,12 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.responses import Response
 
 from src.common.config import load_settings
-from src.common.error_handlers import DATABASE_FAILURES, database_failure, make_error_response
+from src.common.error_handlers import (
+    DATABASE_FAILURES,
+    database_failure,
+    make_error_response,
+    rate_limit_response,
+)
 from src.modules.auth.dependencies import lookup_authenticated_user
 from src.modules.auth.route_access import requires_authentication
 
@@ -81,6 +86,12 @@ class JwtMiddleware(BaseHTTPMiddleware):
                     return unauthorized()
 
                 request.state.principal = user
+                if request.method in {"POST", "PUT", "PATCH", "DELETE"} and requires_authentication(
+                    request
+                ):
+                    retry_after = request.app.state.auth_rate_limits.writes.retry_after(user.id)
+                    if retry_after is not None:
+                        return rate_limit_response(request, retry_after)
 
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id

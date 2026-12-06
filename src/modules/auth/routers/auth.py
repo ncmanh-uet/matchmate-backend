@@ -1,8 +1,11 @@
 from collections.abc import Callable, Iterator
+from hashlib import sha256
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import JSONResponse
 
-from src.common.schemas import ErrorResponse
+from src.common.error_handlers import rate_limit_response
+from src.common.schemas import RATE_LIMITED_RESPONSE, ErrorResponse
 from src.modules.auth.records import TokenIssuer
 from src.modules.auth.schemas import LoginRequest, RegisterRequest, TokenData, UserSelf
 from src.modules.auth.services.auth import AuthService
@@ -75,16 +78,23 @@ def create_login_router(
         responses={
             401: {"model": ErrorResponse, "description": "INVALID_CREDENTIALS"},
             422: {"model": ErrorResponse, "description": "VALIDATION_ERROR"},
+            429: RATE_LIMITED_RESPONSE,
             503: {"model": ErrorResponse, "description": "DATABASE_BUSY"},
         },
     )
     def login(
         payload: LoginRequest,
+        request: Request,
         service: AuthService = Depends(service_provider, scope="function"),
         token_issuer: TokenIssuer = Depends(token_issuer_provider),
-    ) -> TokenData:
+    ) -> TokenData | JSONResponse:
+        email = str(payload.email)
+        key = sha256(email.encode("utf-8")).digest()
+        retry_after = request.app.state.auth_rate_limits.login.retry_after(key)
+        if retry_after is not None:
+            return rate_limit_response(request, retry_after)
         result = service.login(
-            email=str(payload.email),
+            email=email,
             password=payload.password,
             token_issuer=token_issuer,
         )

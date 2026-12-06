@@ -103,9 +103,11 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 
 **Thành viên 3 — Matching và Discovery**
 
-- [ ] Lấy cùng loại khóa người dùng khi tạo yêu cầu ghép nhóm, kiểm tra lịch đã được chấp nhận của người dùng và thay thế yêu cầu đang hoạt động trong một giao dịch. Giữ việc đóng yêu cầu chồng lấn trong Unit of Work của bên gọi.
-- [ ] Xác minh API vẫn trả về gợi ý có cùng cấu trúc và ý nghĩa; cùng Thành viên 1 kiểm thử tranh chấp giữa tạo yêu cầu ghép nhóm và phê duyệt. Kiểm tra trạng thái cuối cùng đã commit không còn yêu cầu ghép nhóm đang hoạt động gây xung đột.
-- [ ] Hoàn thiện chính sách giới hạn tần suất cho đăng nhập, thao tác ghi đã xác thực và tìm kiếm công khai. Chỉ tin cậy các header chuyển tiếp từ cổng vào. Bổ sung log yêu cầu có cấu trúc gồm mã tương quan, mẫu tuyến API, trạng thái, thời lượng và mã lỗi. Bổ sung số liệu giám sát yêu cầu và ghép nhóm, tránh đưa ID người dùng/phiên chơi vào nhãn số liệu.
+- [x] Lấy cùng loại khóa người dùng khi tạo yêu cầu ghép nhóm, kiểm tra lịch đã được chấp nhận của người dùng và thay thế yêu cầu đang hoạt động trong một giao dịch. Giữ việc đóng yêu cầu chồng lấn trong Unit of Work của bên gọi.
+- [x] Dùng corpus HTTP trên SQLite và PostgreSQL để xác minh kết quả gợi ý. Chạy kiểm thử tranh chấp với tạo và duyệt kèo trên cả hai DB, rồi kiểm tra trạng thái đã commit không còn yêu cầu ghép nhóm đang hoạt động gây xung đột.
+- [x] Kiểm chứng giới hạn tần suất theo IP tại ingress và theo tài khoản/người dùng ở API. Chỉ tin cậy header chuyển tiếp từ cổng vào. Đối chiếu mã tương quan trong phản hồi và log, kiểm tra histogram HTTP/Matching với nhãn hữu hạn.
+
+[Bàn giao và kết quả nghiệm thu Member 3 ngày 06/12/2026](../Implementation/phase3-member3.md)
 
 **Mốc kiểm tra ngày 24 tháng 11.** Bản tích hợp chạy được luồng tạo → tham gia → phê duyệt và ghép nhóm trên PostgreSQL. Các kiểm thử vòng đời và ghép nhóm đều sử dụng cùng quy trình khóa đã được tài liệu hóa và môi trường kiểm thử có thể tái lập.
 

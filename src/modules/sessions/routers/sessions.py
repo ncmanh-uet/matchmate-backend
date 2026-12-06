@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Request, status
 from fastapi.security import HTTPBearer
 
-from src.common.schemas import ErrorResponse
+from src.common.schemas import RATE_LIMITED_RESPONSE, ErrorResponse
 from src.modules.sessions.dependencies import (
     provide_session_detail_service,
     provide_session_service,
@@ -25,6 +25,7 @@ _bearer = HTTPBearer(auto_error=False)
         404: {"model": ErrorResponse, "description": "VENUE_NOT_FOUND"},
         409: {"model": ErrorResponse, "description": "Xung đột nghiệp vụ"},
         422: {"model": ErrorResponse, "description": "Dữ liệu không hợp lệ"},
+        429: RATE_LIMITED_RESPONSE,
         503: {"model": ErrorResponse, "description": "DATABASE_BUSY"},
     },
 )
@@ -70,6 +71,7 @@ def get_session_detail(
         404: {"model": ErrorResponse, "description": "SESSION_NOT_FOUND"},
         409: {"model": ErrorResponse, "description": "SESSION_ALREADY_STARTED"},
         422: {"model": ErrorResponse, "description": "VALIDATION_ERROR"},
+        429: RATE_LIMITED_RESPONSE,
         503: {"model": ErrorResponse, "description": "DATABASE_BUSY"},
     },
 )

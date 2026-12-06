@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import event
 
 from src.common.model_registry import VenueModel
@@ -51,3 +52,34 @@ def test_discovery_public_projection_and_inactive_history(
     assert detail.status_code == 200
     assert detail.json()["venue"]["is_active"] is False
     assert client.get("/sessions?host_me=true", headers=host).json()["total"] == 2
+
+
+@pytest.mark.parametrize("db_engine", ["postgres"], indirect=True)
+def test_discovery_count_and_page_share_postgres_snapshot(
+    client, db_engine, db_session_factory, game_data
+):
+    deactivated = False
+
+    def deactivate_venue_after_count(_conn, _cursor, statement, _params, _context, _many):
+        nonlocal deactivated
+        if deactivated or not statement.startswith("SELECT count("):
+            return
+        if "FROM sessions JOIN venues" not in statement:
+            return
+        with db_session_factory.begin() as writer:
+            writer.get(VenueModel, game_data["venue"]).is_active = False
+        deactivated = True
+
+    event.listen(db_engine, "after_cursor_execute", deactivate_venue_after_count)
+    try:
+        response = client.get("/sessions", params={"limit": 1, "offset": 1})
+    finally:
+        event.remove(db_engine, "after_cursor_execute", deactivate_venue_after_count)
+
+    assert deactivated, "The venue must change on a separate connection between count and page"
+    assert response.status_code == 200, response.text
+    page = response.json()
+    assert page["total"] == 2
+    assert [item["id"] for item in page["items"]] == [game_data["second"]]
+    assert page["items"][0]["venue"]["is_active"] is True
+    assert client.get("/sessions").json()["total"] == 0

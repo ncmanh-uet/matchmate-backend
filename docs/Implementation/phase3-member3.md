@@ -1,6 +1,6 @@
 # Phase 3 · Bàn giao Member 3
 
-Ngày 02/12/2026. Mốc trước refactor là `8643e05`. Các kết quả SQLite tháng 11 nằm trong [báo cáo Phase 2](phase2-member3.md).
+Bản refactor bàn giao ngày 02/12/2026, với mốc trước refactor tại `8643e05`. Lượt nghiệm thu Phase 3 ngày 06/12/2026 dùng bản tích hợp `b7efaaa` cùng các kiểm thử bổ sung trong lần bàn giao này. Các kết quả SQLite tháng 11 nằm trong [báo cáo Phase 2](phase2-member3.md).
 
 ## Catalog, Discovery và Matching
 
@@ -20,7 +20,7 @@ Matching lấy khóa user ngay khi mở giao dịch ghi, trước khi đọc đ�
 - Nếu Matching commit trước, đặt chỗ đóng yêu cầu chồng lịch với lý do `CONFIRMED`.
 - Nếu thay yêu cầu hoặc đóng Matching gặp lỗi, rollback khôi phục trạng thái đã commit trước thao tác.
 
-Các test chạy cả hai thứ tự với tạo và duyệt kèo. Bốn ca SQLite đạt. Bốn biến thể PostgreSQL đã được đưa vào job CI của dự án. [Test tranh chấp](../../tests/matching/test_concurrency.py) · [Test rollback](../../tests/matching/test_service.py) · [CI](../../.github/workflows/ci.yml)
+Các test chạy cả hai thứ tự với tạo và duyệt kèo, bốn ca trên mỗi DB. Cả tám ca đạt trên SQLite và PostgreSQL 17.12. Sau khi cả hai lệnh hoàn tất, test mở session khác để kiểm tra lịch `ACCEPTED` đã được lưu và không còn yêu cầu Matching chồng giờ ở trạng thái `ACTIVE`. [Test tranh chấp](../../tests/matching/test_concurrency.py) · [Test rollback](../../tests/matching/test_service.py) · [CI](../../.github/workflows/ci.yml)
 
 ## Ingress và số đo
 
@@ -30,11 +30,35 @@ Log JSON tại stdout ghi mốc UTC, `request_id`, mẫu route, method, status, 
 
 File Compose bổ sung cho demo HTTPS đặt API và PostgreSQL trên mạng backend. CI chạy migration, seed, khởi động API rồi chạy kiểm tra HTTPS, phân quyền, body limit và rate limit. [Compose PostgreSQL ingress](../../compose.ingress.postgres.yaml) · [Cách chạy](../cai-dat-va-tai.md#https-với-postgresql)
 
-## Kiểm thử tại máy phát triển
+Nginx giới hạn theo IP cho ba nhóm tuyến. Đăng ký/đăng nhập dùng 10 request/phút (burst 5), ghi dùng 10 request/giây (burst 20), tìm kiếm công khai dùng 20 request/giây (burst 40). Proxy ghi đè `X-Forwarded-For` và `X-Forwarded-Proto`, xóa header định danh do client gửi. Uvicorn chỉ tin địa chỉ của proxy trên mạng backend. [Chính sách ingress](phase2-member3.md#152-giới-hạn-và-danh-tính) · [Cấu hình tin cậy proxy](../../compose.ingress.yaml)
 
-Toàn bộ suite đạt **422 ca**, với **16 ca PostgreSQL bị bỏ qua** vì chưa có DB thử nghiệm. Các ca kiểm log xác nhận request ID khớp trên lỗi `401`, `422`, `503`. Hai ca Matching xác nhận số ứng viên và độ trễ khi có hoặc không có nhóm.
+API áp thêm **5 lượt đăng nhập trong 60 giây** theo email đã chuẩn hóa và **60 lệnh ghi trong 10 giây** theo ID của người dùng đã xác thực. Lượt đăng nhập hợp lệ về cấu trúc được đếm trước khi tra mật khẩu. Lệnh ghi được đếm sau khi xác thực JWT và trước khi vào handler. Khi vượt giới hạn, API trả `429 RATE_LIMITED` cùng `Retry-After` và request ID. Thời gian chờ hết theo cửa sổ hiện tại. Gửi thêm request bị từ chối trong cửa sổ không kéo dài hạn chờ.
 
-OpenAPI sinh từ ứng dụng khớp mốc `8643e05`. Ruff, checker kiến trúc và kiểm tra cấu hình Compose đều đạt. Docker daemon không khởi động, nên kiểm thử PostgreSQL thật, demo Nginx HTTPS và diễn tập restore còn chờ môi trường chạy. Số đo DB từ exporter ngoài ứng dụng thuộc phần tích hợp vận hành chung.
+Bộ đếm nằm trong bộ nhớ của tiến trình API, phù hợp với Compose demo một worker. Mỗi loại giữ tối đa 10.000 khóa còn hiệu lực. Khi đầy, khóa mới phải chờ đến lúc cửa sổ cũ nhất hết hạn. Khóa đăng nhập dùng bản băm của email đã chuẩn hóa. Log và nhãn metrics không chứa email, token hay ID người dùng. Nếu triển khai nhiều worker hoặc replica và cần giữ cùng hạn mức, cần dùng bộ đếm dùng chung. [Limiter](../../src/modules/auth/rate_limits.py) · [Kiểm thử theo danh tính](../../tests/auth/test_rate_limits.py)
+
+## Nghiệm thu PostgreSQL ngày 06/12/2026
+
+Toàn bộ suite đạt **453 ca, 0 ca bỏ qua** trên Windows với Python 3.14.2 và PostgreSQL 17.12 chạy bằng Docker.
+
+- Cùng tám ca corpus Matching qua HTTP trên mỗi DB giữ kết quả chọn nhóm, phí, dữ liệu riêng tư và trạng thái `REPLACED` sau commit.
+- Ca Discovery đổi trạng thái sân trên kết nối khác ngay sau truy vấn đếm. Trang đang đọc vẫn thấy sân và có `total` khớp snapshot cũ. Request mới thấy sân đã ngừng hoạt động.
+- Kiểm thử telemetry đối chiếu request ID trên lỗi `401`, `422`, `503` và kiểm tra số ứng viên, thời gian chọn nhóm cho cả hai kết quả có và không có gợi ý.
+
+Ruff, kiểm tra định dạng và checker kiến trúc đều đạt. Các ca kiểm thử âm xác nhận checker phát hiện import sai tầng và vòng phụ thuộc. Cấu trúc phản hồi thành công của Catalog, Discovery và Matching khớp bản OpenAPI tại `b7efaaa`. OpenAPI bổ sung lỗi `429` cho đăng nhập và các lệnh ghi cần JWT. [Corpus](../../tests/integration/test_phase1_matching_corpus.py) · [Discovery snapshot](../../tests/discovery/test_queries.py) · [Kiểm thử kiến trúc](../../tests/test_architecture.py)
+
+Sau khi đặt `MATCHMATE_TEST_POSTGRES_URL` theo [hướng dẫn Member 2](phase3-member2.md#migration-và-nhập-lịch-sử-sqlite), chạy lại các kiểm tra của Member 3 bằng:
+
+```powershell
+python -m pytest -q -rs tests/matching tests/discovery tests/catalog tests/integration/test_phase1_matching_corpus.py tests/auth/test_rate_limits.py tests/foundation/test_matching_request_writer.py tests/foundation/test_telemetry.py tests/test_architecture.py
+```
+
+## Nghiệm thu HTTPS ngày 06/12/2026
+
+Đã chạy demo qua Nginx với TLS được xác minh và PostgreSQL mới. Luồng HTTP hoàn thành bước tìm sân, tạo và thay thế Matching, nhận gợi ý, tạo kèo, tham gia, duyệt, rút và hủy. Các ca từ chối trả đúng `401`, `403`, `409` và `422`.
+
+Sau demo, smoke test trả `413` cho body vượt giới hạn. Tải dồn nhận `429` ở 15/15 lượt đăng nhập, 40/60 lệnh ghi có JWT và 48/100 lượt tìm sân. Các phản hồi `429` ở ingress có `Retry-After: 6` cùng request ID. Gọi thẳng API từ container xác nhận lượt đăng nhập thứ sáu của cùng email chuẩn hóa và lệnh ghi thứ 61 của cùng người dùng nhận `429`.
+
+Request `a6b414d750ac4f10839a366ac96e5a13` trả `401` khi thử header định danh giả. ID đó khớp giữa response, log Nginx và log API. Tuyến `/metrics` trả `404` qua Nginx. Khi đọc từ container API, cả histogram HTTP và hai histogram Matching đều có mẫu, gồm hai lần không có gợi ý và một lần có gợi ý. [Script demo](../../scripts/demo.py) · [Smoke test ingress](../../scripts/check_ingress.py) · [Hướng dẫn chạy](../cai-dat-va-tai.md#https-với-postgresql)
 
 ## Kiểm tra tải local
 
