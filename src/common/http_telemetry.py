@@ -5,8 +5,10 @@ from datetime import datetime, timezone
 from time import perf_counter
 from uuid import uuid4
 
+from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from src.common.error_handlers import internal_error_response
 from src.common.metrics import http_duration, matching_candidates, matching_duration
 from src.common.telemetry import RequestObservation, request_observation
 from src.modules.auth.route_access import resolve_route_template
@@ -39,15 +41,23 @@ class RequestTelemetryMiddleware:
         token = request_observation.set(observation)
         started_at = perf_counter()
         status = 500
+        response_started = False
 
         async def send_response(message: Message) -> None:
-            nonlocal status
+            nonlocal response_started, status
             if message["type"] == "http.response.start":
+                response_started = True
                 status = message["status"]
             await send(message)
 
         try:
             await self.app(scope, receive, send_response)
+        except Exception:
+            if response_started:
+                raise
+            # Handle the error before the ASGI server can log the original exception.
+            response = internal_error_response(Request(scope))
+            await response(scope, receive, send_response)
         finally:
             request_observation.reset(token)
             duration = perf_counter() - started_at

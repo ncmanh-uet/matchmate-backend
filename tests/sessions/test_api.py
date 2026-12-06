@@ -1,5 +1,6 @@
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 
 from src.common.database import create_db_engine, create_session_factory
 from src.common.model_registry import MatchingRequestModel, ParticipationModel, SessionModel
@@ -224,8 +225,10 @@ def test_register_login_create_join_approve_withdraw(client, db_session_factory,
     assert after["my_participations"][0]["quoted_fee_vnd"] == 40000
 
 
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+@pytest.mark.parametrize("close_first", [False, True], ids=["before-closure", "after-closure"])
 def test_check_failure_rolls_back_approval_and_matching(
-    client, service, auth_headers, game_data, db_session_factory, clock, monkeypatch
+    client, service, auth_headers, game_data, db_session_factory, clock, monkeypatch, close_first
 ):
     pending = service.join(game_data["player"], game_data["first"])
     with db_session_factory() as session:
@@ -247,13 +250,36 @@ def test_check_failure_rolls_back_approval_and_matching(
         session.commit()
         request_id = request.id
     close = SqlAlchemyMatchingRequestWriter.close_overlapping
+    state_at_failure = []
 
-    def fail_after_close(self, *args):
-        close(self, *args)
-        # Ép lỗi CHECK thật sau hai cập nhật, thay vì chỉ ném exception giả.
-        self._session_provider().connection().exec_driver_sql("UPDATE venues SET is_active = 2")
+    def fail_at_closure(writer, *args):
+        if close_first:
+            close(writer, *args)
+        connection = writer._session_provider().connection()
+        approval = connection.execute(
+            select(ParticipationModel.status, ParticipationModel.decided_at).where(
+                ParticipationModel.id == pending.id
+            )
+        ).one()
+        matching = connection.execute(
+            select(
+                MatchingRequestModel.status,
+                MatchingRequestModel.closed_reason,
+                MatchingRequestModel.closed_at,
+            ).where(MatchingRequestModel.id == request_id)
+        ).one()
+        try:
+            # Gây lỗi CHECK trong cùng giao dịch với thao tác duyệt.
+            connection.execute(
+                update(ParticipationModel)
+                .where(ParticipationModel.id == pending.id)
+                .values(quoted_fee_vnd=-1)
+            )
+        except IntegrityError:
+            state_at_failure.append((approval, matching))
+            raise
 
-    monkeypatch.setattr(SqlAlchemyMatchingRequestWriter, "close_overlapping", fail_after_close)
+    monkeypatch.setattr(SqlAlchemyMatchingRequestWriter, "close_overlapping", fail_at_closure)
     response = client.post(
         f"/participations/{pending.id}/decision",
         json={"decision": "APPROVE"},
@@ -262,6 +288,13 @@ def test_check_failure_rolls_back_approval_and_matching(
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "INTERNAL_ERROR"
     assert "CHECK" not in response.text and "UPDATE" not in response.text
+    active_request = ("ACTIVE", None, None)
+    expected_matching = ("CLOSED", "CONFIRMED", clock.value) if close_first else active_request
+    assert state_at_failure == [(("ACCEPTED", clock.value), expected_matching)]
     with db_session_factory() as session:
-        assert session.get(ParticipationModel, pending.id).status == "PENDING"
-        assert session.get(MatchingRequestModel, request_id).status == "ACTIVE"
+        participation = session.get(ParticipationModel, pending.id)
+        assert participation.status == "PENDING"
+        assert participation.decided_at is None
+        assert participation.quoted_fee_vnd == pending.quoted_fee_vnd
+        matching = session.get(MatchingRequestModel, request_id)
+        assert (matching.status, matching.closed_reason, matching.closed_at) == active_request

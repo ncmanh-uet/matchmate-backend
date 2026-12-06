@@ -66,6 +66,7 @@ jobs:
         run: |
           python -m pytest -q -rs tests/integration/test_member2_postgres.py
           python -m pytest -q -rs tests/sessions/test_concurrency.py -k postgres
+          python -m pytest -q -rs tests/integration/test_member1_baseline.py -k postgres
           python -m pytest -q -rs tests/matching/test_concurrency.py -k postgres
           python -m pytest -q -rs tests/integration/test_phase1_matching_corpus.py tests/discovery/test_queries.py tests/matching/test_service.py tests/foundation/test_matching_request_writer.py -k postgres
       - name: PostgreSQL ingress smoke test
@@ -79,6 +80,8 @@ jobs:
           python -m scripts.prepare_ingress_tls
           "${compose[@]}" build api
           image_id=$(docker image inspect --format '{{.Id}}' matchmate-ingress-api:local)
+          docker image save --output "$RUNNER_TEMP/matchmate-api.tar" "$image_id"
+          python -m scripts.check_image_credentials "$RUNNER_TEMP/matchmate-api.tar"
           "${compose[@]}" up -d --wait --no-build
           for service in migrate api; do
             container=$("${compose[@]}" ps -a -q "$service")

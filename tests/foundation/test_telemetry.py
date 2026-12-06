@@ -2,6 +2,7 @@ import json
 import sqlite3
 from unittest.mock import Mock
 
+from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.exc import OperationalError
 
@@ -53,6 +54,27 @@ def test_handled_validation_and_database_errors_are_correlated(client, monkeypat
     ]
     for observation, response in zip(events, (invalid, not_ready)):
         assert observation["request_id"] == response.json()["error"]["request_id"]
+
+
+def test_unexpected_error_is_redacted_before_reaching_server(monkeypatch):
+    logger = Mock()
+    monkeypatch.setattr(http_telemetry, "logger", logger)
+    private_value = "synthetic-private-error-value"
+
+    def fail():
+        raise RuntimeError(private_value)
+
+    monkeypatch.setattr(main, "check_database", fail)
+    with TestClient(main.app, raise_server_exceptions=True) as client:
+        response = client.get("/ready")
+
+    assert response.status_code == 500
+    error = response.json()["error"]
+    message = logger.info.call_args.args[0]
+    event = json.loads(message)
+    assert event["error_code"] == error["code"] == "INTERNAL_ERROR"
+    assert event["request_id"] == response.headers["X-Request-ID"] == error["request_id"]
+    assert private_value not in response.text and private_value not in message
 
 
 def test_database_error_is_correlated_and_redacted(client, db_engine, monkeypatch):

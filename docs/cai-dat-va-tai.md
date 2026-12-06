@@ -119,3 +119,19 @@ Smoke test dùng các file Compose để kiểm tra cùng mã tương quan xuấ
 ```bash
 docker compose -f compose.ingress.yaml -f compose.ingress.postgres.yaml exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"
 ```
+
+## Luân chuyển khóa JWT và audit thao tác ghi
+
+### Luân chuyển khóa JWT
+
+- Backend hiện dùng một khóa HS256 qua `JWT_SECRET_KEY`. Lưu khóa trong kho bí mật của môi trường triển khai hoặc file `.env` cục bộ được giới hạn quyền đọc. Truyền khóa khi khởi động API. Giữ khóa, mật khẩu PostgreSQL và khóa TLS ngoài build context được đóng gói, tham số build và log.
+- Với stack một API, lên lịch đổi khóa để người dùng đăng nhập lại. Khi nghi khóa bị lộ, thay khóa ngay. Thành viên 1 xác nhận hành vi token và Thành viên 2 cập nhật secret rồi tạo lại API bằng cùng digest image. Với Compose HTTPS, dùng hai file Compose ở trên và chạy `up -d --wait --no-build --no-deps --force-recreate api`. Chờ `/ready` đạt, xác nhận JWT cũ nhận `401`, đăng nhập lại và dùng JWT mới gọi tuyến được bảo vệ. Khi quay lui image, tiếp tục dùng khóa mới.
+- Nếu cần đổi khóa theo lịch mà phiên đăng nhập vẫn hoạt động, phương án cần duyệt là triển khai bộ xác minh nhiều khóa có `kid` trước khi ký bằng khóa mới. Giữ khóa cũ trong bộ xác minh đến khi token cuối cùng ký bằng khóa đó hết hạn theo TTL đã cấu hình. Thu hồi ngay khóa bị lộ, kể cả trong thời gian chuyển tiếp.
+
+### Chính sách audit thao tác ghi
+
+- Phạm vi gồm tạo tài khoản, tạo hoặc hủy kèo, xin tham gia, duyệt, từ chối, rút lượt và tạo hoặc thay thế yêu cầu Matching. Ghi thời điểm UTC, mã tương quan, ID nội bộ của actor đã xác thực nếu có, loại và ID tài nguyên, hành động và kết quả.
+- Ghi thành công sau khi commit. Phân biệt từ chối, rollback và kết quả commit chưa xác định. Khi triển khai audit bền vững, lưu sự kiện thành công trong cùng giao dịch với thao tác ghi để có thể đối chiếu với dữ liệu đã commit. Loại mật khẩu, hash mật khẩu, JWT, khóa ký, DSN, header Authorization, nội dung hoặc query thô và chi tiết SQL khỏi sự kiện audit. Dùng mã tương quan để nối audit với log HTTP.
+- Phương án demo để nhóm duyệt là lưu audit 30 ngày trong kho ghi bổ sung, giới hạn quyền đọc cho người vận hành được phân quyền và cho phép gia hạn khi đang điều tra sự cố. Thành viên 1 phụ trách ngữ nghĩa hành động và kết quả, Thành viên 2 phụ trách lưu trữ, quyền đọc và retention, Thành viên 3 phụ trách che dữ liệu và đối chiếu với log ingress. Stack hiện có log HTTP theo mã tương quan. Kho audit bền vững và thời hạn lưu đang chờ nhóm duyệt.
+
+CI kiểm tra cấu hình và các lớp của image ứng viên trước khi chạy HTTPS smoke test. Kiểm tra log dùng thông tin đăng nhập và JWT tổng hợp. [Kiểm tra image](../scripts/check_image_credentials.py) · [Smoke test ingress](../scripts/check_ingress.py) · [Yêu cầu bảo mật và vận hành](Architecture_Phase2/de-xuat-kien-truc.md#5-bảo-mật-và-vận-hành)
