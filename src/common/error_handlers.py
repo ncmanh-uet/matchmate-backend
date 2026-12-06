@@ -78,6 +78,12 @@ def rate_limit_response(request: Request, retry_after: int) -> JSONResponse:
     )
 
 
+def internal_error_response(request: Request) -> JSONResponse:
+    return make_error_response(
+        request, status_code=500, code="INTERNAL_ERROR", message="Không thể xử lý yêu cầu"
+    )
+
+
 async def database_failure(request: Request, exc: DatabaseFailure) -> JSONResponse:
     if isinstance(exc, DatabaseBusyError):
         return make_error_response(
@@ -147,7 +153,7 @@ def register_error_handlers(app: FastAPI) -> None:
     async def domain_error(request: Request, exc: DomainError | SessionError) -> JSONResponse:
         status_code = _HTTP_STATUS.get(exc.code, 500)
         if status_code == 500:
-            return await internal_error(request, exc)
+            return internal_error_response(request)
         return make_error_response(
             request,
             status_code=status_code,
@@ -159,7 +165,4 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def internal_error(request: Request, exc: Exception) -> JSONResponse:
-        # Lỗi kỹ thuật giữ ở server; không gửi SQL/params/exception gốc ra client.
-        return make_error_response(
-            request, status_code=500, code="INTERNAL_ERROR", message="Không thể xử lý yêu cầu"
-        )
+        return internal_error_response(request)

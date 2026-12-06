@@ -3,13 +3,15 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from functools import partial
+from os import getenv
 from threading import Barrier, Event
 
 import pytest
 from sqlalchemy import event, select
 
 from src.common.database import create_db_engine, create_session_factory
-from src.common.errors import DatabaseBusyError, DomainError
+from src.common.enums import SkillLevel
+from src.common.errors import DatabaseBusyError, DatabaseTimeoutError, DomainError
 from src.common.model_registry import ParticipationModel, SessionModel
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
@@ -18,17 +20,53 @@ from src.modules.catalog.repositories.venues import VenueRepository
 from src.modules.matching.repositories.closures import (
     SqlAlchemyMatchingRequestWriter,
 )
+from src.modules.sessions.records import CreateSessionInput, SessionError
 from src.modules.sessions.repositories.details import SqlAlchemySessionDetailReader
 from src.modules.sessions.repositories.sessions import SqlAlchemySessionRepository, lock_session
 from src.modules.sessions.services.sessions import SessionService
+
+
+def booking_race_databases():
+    repetitions = int(getenv("MATCHMATE_SESSION_RACE_REPETITIONS", "1"))
+    if repetitions < 1:
+        raise ValueError("MATCHMATE_SESSION_RACE_REPETITIONS must be a positive integer")
+    if repetitions == 1:
+        return ["sqlite", "postgres"]
+    return [
+        "sqlite",
+        *(pytest.param("postgres", id=f"postgres-{run}") for run in range(1, repetitions + 1)),
+    ]
+
+
+@pytest.fixture
+def make_session_service(db_session_factory, clock):
+    def build():
+        uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
+        return SessionService(
+            uow,
+            SqlAlchemySessionRepository(lambda: uow.session),
+            SqlAlchemySessionDetailReader(
+                lambda: uow.session, VenueRepository(lambda: uow.session)
+            ),
+            SqlAlchemyPlayerProfileReader(lambda: uow.session),
+            clock,
+            VenueRepository(lambda: uow.session),
+            SqlAlchemyMatchingRequestWriter(lambda: uow.session),
+            lock_session=partial(lock_session, uow),
+            lock_user=partial(lock_user, uow),
+        )
+
+    return build
 
 
 def outcome(operation):
     try:
         operation()
         return "OK"
-    except DomainError as error:
+    except (DomainError, SessionError) as error:
         return error.code
+    except (DatabaseBusyError, DatabaseTimeoutError) as error:
+        return type(error).__name__
 
 
 def run_pair(first, second):
@@ -43,7 +81,7 @@ def run_pair(first, second):
         return [future.result(timeout=10) for future in futures]
 
 
-@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+@pytest.mark.parametrize("db_engine", booking_race_databases(), indirect=True)
 def test_two_approvals_compete_for_last_place(service, make_service, game_data, db_session_factory):
     first = service.join(game_data["player"], game_data["first"])
     second = service.join(game_data["other"], game_data["first"])
@@ -54,13 +92,14 @@ def test_two_approvals_compete_for_last_place(service, make_service, game_data, 
         lambda: make_service().decide(game_data["host"], first.id, "APPROVE"),
         lambda: make_service().decide(game_data["host"], second.id, "APPROVE"),
     )
-    assert sorted(results) == ["OK", "SESSION_FULL"]
     with db_session_factory() as session:
         rows = session.execute(
             select(ParticipationModel.user_id, ParticipationModel.status).where(
                 ParticipationModel.session_id == game_data["first"]
             )
         ).all()
+    assert sum(status == "ACCEPTED" for _, status in rows) <= 2, results
+    assert sorted(results) == ["OK", "SESSION_FULL"]
     expected_status = {"OK": "ACCEPTED", "SESSION_FULL": "PENDING"}
     assert dict(rows) == {
         game_data["host"]: "ACCEPTED",
@@ -69,7 +108,7 @@ def test_two_approvals_compete_for_last_place(service, make_service, game_data, 
     }
 
 
-@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+@pytest.mark.parametrize("db_engine", booking_race_databases(), indirect=True)
 def test_same_player_cannot_be_approved_into_overlapping_games(
     service,
     make_service,
@@ -95,18 +134,62 @@ def test_same_player_cannot_be_approved_into_overlapping_games(
         lambda: make_service().decide(game_data["host"], first.id, "APPROVE"),
         lambda: make_service().decide(game_data["other"], second.id, "APPROVE"),
     )
-    assert sorted(results) == ["OK", "TIME_CONFLICT"]
     with db_session_factory() as session:
         rows = session.execute(
             select(ParticipationModel.session_id, ParticipationModel.status).where(
                 ParticipationModel.user_id == game_data["player"]
             )
         ).all()
+    assert sum(status == "ACCEPTED" for _, status in rows) <= 1, results
+    assert sorted(results) == ["OK", "TIME_CONFLICT"]
     expected_status = {"OK": "ACCEPTED", "TIME_CONFLICT": "PENDING"}
     assert dict(rows) == {
         first.session_id: expected_status[results[0]],
         second.session_id: expected_status[results[1]],
     }
+
+
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+def test_create_session_against_overlapping_approval(
+    service, make_service, make_session_service, game_data, db_session_factory
+):
+    player_id = game_data["player"]
+    pending = service.join(player_id, game_data["first"])
+    with db_session_factory() as session:
+        game = session.get(SessionModel, pending.session_id)
+        new_game = CreateSessionInput(
+            venue_id=game.venue_id,
+            title="Concurrent session",
+            starts_at=game.starts_at + timedelta(minutes=30),
+            ends_at=game.ends_at + timedelta(minutes=30),
+            play_type="DOUBLES",
+            fee_male_vnd=game.fee_male_vnd,
+            fee_female_vnd=game.fee_female_vnd,
+            min_level=SkillLevel.TB_MINUS,
+            max_level=SkillLevel.TB_PLUS,
+        )
+
+    created, approved = run_pair(
+        lambda: make_session_service().create(new_game, player_id),
+        lambda: make_service().decide(game_data["host"], pending.id, "APPROVE"),
+    )
+
+    assert sorted([created, approved]) == ["OK", "TIME_CONFLICT"]
+    with db_session_factory() as session:
+        hosted = session.scalars(
+            select(SessionModel).where(SessionModel.host_user_id == player_id)
+        ).all()
+        bookings = session.execute(
+            select(ParticipationModel.session_id, ParticipationModel.status).where(
+                ParticipationModel.user_id == player_id
+            )
+        ).all()
+    if created == "OK":
+        assert len(hosted) == 1
+        assert dict(bookings) == {pending.session_id: "PENDING", hosted[0].id: "ACCEPTED"}
+    else:
+        assert hosted == []
+        assert dict(bookings) == {pending.session_id: "ACCEPTED"}
 
 
 @pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
@@ -132,32 +215,15 @@ def test_approval_against_withdrawal(service, make_service, game_data, db_sessio
 def test_approval_against_session_cancellation(
     service,
     make_service,
+    make_session_service,
     game_data,
     db_session_factory,
-    clock,
 ):
     pending = service.join(game_data["player"], game_data["first"])
 
-    def cancel():
-        # Dùng luồng hủy thật, với connection riêng đối đầu thao tác duyệt.
-        uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
-        SessionService(
-            uow,
-            SqlAlchemySessionRepository(lambda: uow.session),
-            SqlAlchemySessionDetailReader(
-                lambda: uow.session, VenueRepository(lambda: uow.session)
-            ),
-            SqlAlchemyPlayerProfileReader(lambda: uow.session),
-            clock,
-            VenueRepository(lambda: uow.session),
-            SqlAlchemyMatchingRequestWriter(lambda: uow.session),
-            lock_session=partial(lock_session, uow),
-            lock_user=partial(lock_user, uow),
-        ).cancel(game_data["first"], game_data["host"])
-
     approved, cancelled = run_pair(
         lambda: make_service().decide(game_data["host"], pending.id, "APPROVE"),
-        cancel,
+        lambda: make_session_service().cancel(game_data["first"], game_data["host"]),
     )
     assert approved in {"OK", "INVALID_STATE", "SESSION_CANCELLED"} and cancelled == "OK"
     with db_session_factory() as session:
@@ -170,6 +236,7 @@ def test_approval_against_session_cancellation(
         assert statuses and set(statuses) == {"CANCELLED"}
 
 
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
 def test_clock_is_read_after_waiting_for_writer_lock(
     make_service,
     game_data,
@@ -178,7 +245,10 @@ def test_clock_is_read_after_waiting_for_writer_lock(
     clock,
     monkeypatch,
 ):
-    contender = create_db_engine(str(db_engine.url), busy_timeout=1000)
+    postgres = db_engine.dialect.name == "postgresql"
+    contender = create_db_engine(
+        db_engine.url.render_as_string(hide_password=False), busy_timeout=1000
+    )
     factory = create_session_factory(contender)
     began = Event()
     reads = []
@@ -187,7 +257,8 @@ def test_clock_is_read_after_waiting_for_writer_lock(
 
     @event.listens_for(contender, "before_cursor_execute")
     def before_execute(_conn, _cursor, statement, _params, _context, _many):
-        if statement == "BEGIN IMMEDIATE":
+        row_lock = "FROM sessions" in statement and "FOR UPDATE" in statement
+        if statement == "BEGIN IMMEDIATE" or row_lock:
             began.set()
 
     def now():
@@ -199,7 +270,14 @@ def test_clock_is_read_after_waiting_for_writer_lock(
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
             with db_engine.connect() as blocker:
-                blocker.exec_driver_sql("BEGIN IMMEDIATE")
+                if postgres:
+                    blocker.execute(
+                        select(SessionModel.id)
+                        .where(SessionModel.id == game_data["first"])
+                        .with_for_update()
+                    )
+                else:
+                    blocker.exec_driver_sql("BEGIN IMMEDIATE")
                 future = pool.submit(
                     outcome,
                     lambda: make_service(factory=factory).join(

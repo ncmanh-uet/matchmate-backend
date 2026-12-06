@@ -98,7 +98,9 @@ def main():
     assert status == 201, status
     status, body, _ = request("/auth/login", json.dumps(account).encode(), json_headers)
     assert status == 200, status
-    auth_headers = json_headers | {"Authorization": f"Bearer {body['access_token']}"}
+    token = body["access_token"]
+    private_values += (account["email"], account["password"], token)
+    auth_headers = json_headers | {"Authorization": f"Bearer {token}"}
 
     def check_burst(path, attempts, forwarded_status, *, data=None, headers=None):
         statuses = Counter()
