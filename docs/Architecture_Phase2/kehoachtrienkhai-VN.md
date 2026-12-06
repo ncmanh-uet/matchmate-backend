@@ -127,9 +127,11 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 
 **Thành viên 3 — Matching và Discovery**
 
-- [ ] Chạy lại các kiểm thử tương đương kết quả Strategy, yêu cầu lặp lại, quyền riêng tư và kiến trúc trên bản tích hợp. Kiểm tra việc thay thế yêu cầu ghép nhóm thất bại vẫn giữ yêu cầu trước đó, và việc đặt chỗ thành công chỉ đóng yêu cầu đang hoạt động bị chồng lấn.
-- [ ] Bàn giao bằng chứng kiểm thử ghép nhóm và demo cách tách luồng truy vấn Discovery khỏi luồng lệnh Matching.
-- [ ] Trình diễn TLS, phản hồi `429` kèm thông tin để thử lại khi có đợt yêu cầu dồn dập theo cấu hình và log yêu cầu/lỗi đã che thông tin nhạy cảm. Theo dõi một yêu cầu bằng mã tương quan. Trình bày một import sai lớp bị bộ kiểm tra phát hiện. Chạy corpus Matching trên API sau khi chuyển hàm chọn nhóm về lớp nghiệp vụ.
+- [x] Chạy lại các kiểm thử tương đương kết quả Strategy, yêu cầu lặp lại, quyền riêng tư và kiến trúc trên bản tích hợp. Kiểm tra việc thay thế yêu cầu ghép nhóm thất bại vẫn giữ yêu cầu trước đó, và việc đặt chỗ thành công chỉ đóng yêu cầu đang hoạt động bị chồng lấn.
+- [x] Bàn giao bằng chứng kiểm thử ghép nhóm và demo cách tách luồng truy vấn Discovery khỏi luồng lệnh Matching.
+- [x] Trình diễn TLS, phản hồi `429` kèm thông tin để thử lại khi có đợt yêu cầu dồn dập theo cấu hình và log yêu cầu/lỗi đã che thông tin nhạy cảm. Theo dõi một yêu cầu bằng mã tương quan. Trình bày một import sai lớp bị bộ kiểm tra phát hiện. Chạy corpus Matching trên API sau khi chuyển hàm chọn nhóm về lớp nghiệp vụ.
+
+[Bàn giao và bằng chứng nghiệm thu Member 3 ngày 06/12/2026](../Implementation/phase4-member3.md)
 
 **Nộp bài ngày 27 tháng 11 lúc 17:00 giờ Việt Nam.** Cả ba cùng rà soát bản tích hợp, ghi lại commit và bàn giao chung hướng dẫn chạy cùng bằng chứng xác minh.
 

@@ -126,9 +126,11 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 **Member 3 — Matching and Discovery**
 
-- [ ] Re-run Strategy parity, repeated-request, privacy, and architecture tests on the integrated build. Check that a failed matching replacement preserves the prior request and that a successful booking closes only the overlapping active request.
-- [ ] Submit matching test evidence and demo how the Discovery query and Matching command paths are separated.
-- [ ] Demonstrate TLS, `429` with retry metadata under a configured burst, and redacted request/error logs. Trace one request through its correlation ID. Show one forbidden layer import caught by the architecture test. Run the Matching corpus through the API after moving the first-valid function into the service layer.
+- [x] Re-run Strategy parity, repeated-request, privacy, and architecture tests on the integrated build. Check that a failed matching replacement preserves the prior request and that a successful booking closes only the overlapping active request.
+- [x] Submit matching test evidence and demo how the Discovery query and Matching command paths are separated.
+- [x] Demonstrate TLS, `429` with retry metadata under a configured burst, and redacted request/error logs. Trace one request through its correlation ID. Show one forbidden layer import caught by the architecture test. Run the Matching corpus through the API after moving the first-valid function into the service layer.
+
+[Member 3 handoff and verification evidence · 6 December 2026](../Implementation/phase4-member3.md)
 
 **Submission on 27 November at 17:00 Vietnam time.** All three review the integrated build, record its commit, and deliver the run instructions and verification evidence together.
 

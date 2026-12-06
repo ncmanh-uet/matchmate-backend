@@ -95,6 +95,62 @@ def test_keeps_other_user_and_closed_history(db_session_factory, game_data):
         assert session.get(MatchingRequestModel, history_id).closed_reason == "REPLACED"
 
 
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+@pytest.mark.parametrize("booking", ["create", "approve"])
+@pytest.mark.parametrize("offset", [30, 120], ids=["overlap", "adjacent"])
+def test_successful_booking_only_closes_overlapping_active_request(
+    client, auth_headers, db_session_factory, game_data, booking, offset
+):
+    with db_session_factory.begin() as session:
+        active_id = add_request(session, game_data, start=START + timedelta(minutes=offset))
+        other_id = add_request(session, game_data, user="other")
+        history_id = add_request(session, game_data, status="CLOSED")
+
+    player = auth_headers(game_data["player"])
+    if booking == "create":
+        response = client.post(
+            "/sessions",
+            headers=player,
+            json={
+                "venue_id": game_data["venue"],
+                "title": "Matching closure acceptance",
+                "starts_at": START.isoformat(),
+                "ends_at": (START + timedelta(hours=2)).isoformat(),
+                "play_type": "DOUBLES",
+                "fee_male_vnd": 60_000,
+                "fee_female_vnd": 40_000,
+                "min_level": "TB_MINUS",
+                "max_level": "TB_PLUS",
+            },
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["accepted_count"] == 1
+    else:
+        pending = client.post(
+            "/participations", headers=player, json={"session_id": game_data["first"]}
+        )
+        assert pending.status_code == 201, pending.text
+        response = client.post(
+            f"/participations/{pending.json()['id']}/decision",
+            headers=auth_headers(game_data["host"]),
+            json={"decision": "APPROVE"},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["status"] == "ACCEPTED"
+
+    with db_session_factory() as session:
+        rows = {row.id: row for row in session.scalars(select(MatchingRequestModel))}
+        expected_active = ("CLOSED", "CONFIRMED") if offset < 120 else ("ACTIVE", None)
+        assert {key: (row.status, row.closed_reason) for key, row in rows.items()} == {
+            active_id: expected_active,
+            other_id: ("ACTIVE", None),
+            history_id: ("CLOSED", "REPLACED"),
+        }
+        assert rows[history_id].closed_at == NOW
+        assert rows[other_id].closed_at is None
+        assert (rows[active_id].closed_at is not None) == (offset < 120)
+
+
 def test_missing_commit_rolls_back(db_session_factory, game_data, request_id):
     uow = make_uow(db_session_factory)
     with uow.write():

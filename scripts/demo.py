@@ -90,7 +90,10 @@ def run_demo(base_url: str, step: bool, ca_file: str | None = None) -> None:
     }
     print(f"  Sân: {venue['name']}; 2 người tính cả host, thời lượng 120 phút.")
 
-    show("2a. Tạo, thay thế nhu cầu Matching và nhận nhóm hợp lệ")
+    show("2a. So sánh truy vấn Discovery với lệnh Matching")
+    my_sessions = "/sessions?host_me=true"
+    before_matching = api("GET", my_sessions, token=host)
+    check(before_matching["total"] == 0, "Tài khoản mới đã có kèo")
     matching = {key: game[key] for key in ("venue_id", "starts_at", "ends_at", "play_type")} | {
         "proposed_fee_male_vnd": 60000,
         "proposed_fee_female_vnd": 40000,
@@ -115,6 +118,11 @@ def run_demo(base_url: str, step: bool, ca_file: str | None = None) -> None:
         ),
         "Gợi ý lộ dữ liệu riêng",
     )
+    check(
+        api("GET", my_sessions, token=host) == before_matching,
+        "Matching đã làm thay đổi kết quả Discovery",
+    )
+    print("  Matching đã đổi ID nhu cầu và trả gợi ý. Discovery vẫn trả danh sách kèo rỗng.")
 
     show("3. Thử nhập sai: thời lượng chỉ 30 phút")
     bad = api(
@@ -125,13 +133,17 @@ def run_demo(base_url: str, step: bool, ca_file: str | None = None) -> None:
         expected=422,
     )
     check(bad["error"]["code"] == "INVALID_TIME_WINDOW", "Sai mã lỗi thời gian")
-    check(api("GET", "/sessions?host_me=true", token=host)["total"] == 0, "Kèo lỗi bị lưu")
+    check(api("GET", my_sessions, token=host)["total"] == 0, "Kèo lỗi bị lưu")
     print("  INVALID_TIME_WINDOW: từ chối dữ liệu sai, không tạo kèo dở dang.")
 
     show("4. Host tạo kèo hợp lệ")
     created = api("POST", "/sessions", game, host, expected=201)
     session_id = created["id"]
     check(created["status"] == "OPEN" and created["accepted_count"] == 1, "Sai trạng thái host")
+    after_booking = api("GET", my_sessions, token=host)
+    check(
+        [item["id"] for item in after_booking["items"]] == [session_id], "Discovery thiếu kèo mới"
+    )
     print(f"  Kèo #{session_id}: OPEN; host ACCEPTED, còn 1 chỗ.")
 
     show("5. Người chơi xin tham gia")
