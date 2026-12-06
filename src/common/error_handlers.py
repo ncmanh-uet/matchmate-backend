@@ -68,6 +68,16 @@ def make_error_response(
     )
 
 
+def rate_limit_response(request: Request, retry_after: int) -> JSONResponse:
+    return make_error_response(
+        request,
+        status_code=429,
+        code="RATE_LIMITED",
+        message="Quá nhiều yêu cầu",
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
 async def database_failure(request: Request, exc: DatabaseFailure) -> JSONResponse:
     if isinstance(exc, DatabaseBusyError):
         return make_error_response(

@@ -40,6 +40,18 @@ class ErrorResponse(BaseModel):
     error: ErrorPayload
 
 
+RATE_LIMITED_RESPONSE = {
+    "model": ErrorResponse,
+    "description": "RATE_LIMITED: quá nhiều yêu cầu",
+    "headers": {
+        "Retry-After": {
+            "description": "Thời gian chờ tính bằng giây",
+            "schema": {"type": "integer", "minimum": 1},
+        }
+    },
+}
+
+
 class PlayerSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

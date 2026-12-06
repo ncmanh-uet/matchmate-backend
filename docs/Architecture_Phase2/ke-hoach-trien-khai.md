@@ -102,9 +102,11 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 **Member 3 — Matching and Discovery**
 
-- [ ] Acquire the same user lock in matching creation, check the user's accepted schedule, and replace the active request within one transaction. Keep overlapping-request closure in the caller's Unit of Work.
-- [ ] Verify the API still returns the same suggestion shape and meaning, and exercise the create-matching versus approve race with Member 1. Check that the final committed state has no conflicting active matching request.
-- [ ] Finish rate-limit policies for login, authenticated writes, and public search. Trust forwarding headers only from ingress. Add structured request logs with correlation ID, route template, status, duration, and error code. Add request and matching metrics, keeping user/session IDs out of metric labels.
+- [x] Acquire the same user lock in matching creation, check the user's accepted schedule, and replace the active request within one transaction. Keep overlapping-request closure in the caller's Unit of Work.
+- [x] Run the HTTP suggestion corpus on SQLite and PostgreSQL. Test matching against session creation and approval on both databases, then check that the final committed state has no conflicting active matching request.
+- [x] Verify IP limits at ingress and account/user limits in the API. Trust forwarding headers only from ingress. Correlate responses with request logs and verify HTTP and Matching histograms use bounded labels.
+
+[Member 3 handoff and verification · 6 December 2026](../Implementation/phase3-member3.md)
 
 **Checkpoint on 24 November.** The integrated build runs create → join → approve and matching against PostgreSQL. Both lifecycle and matching tests use the same documented lock protocol and reproducible test setup.
 

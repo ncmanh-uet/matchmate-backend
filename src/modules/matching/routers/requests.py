@@ -5,7 +5,7 @@ from fastapi.security import HTTPBearer
 
 from src.common.dependencies import provide_current_user_id
 from src.common.enums import EffectiveStatus, rank_to_skill
-from src.common.schemas import ErrorResponse
+from src.common.schemas import RATE_LIMITED_RESPONSE, ErrorResponse
 from src.modules.matching.dependencies import provide_matching_service
 from src.modules.matching.records import CreateMatchingInput
 from src.modules.matching.records import MatchingResult as MatchingServiceResult
@@ -67,6 +67,7 @@ router = APIRouter(tags=["Discovery"])
             "description": "VENUE_INACTIVE, TIME_CONFLICT, ELIGIBILITY_MISMATCH, PROFILE_INCOMPLETE"
         },
         **_VALIDATION,
+        429: RATE_LIMITED_RESPONSE,
         **_BUSY,
     },
 )

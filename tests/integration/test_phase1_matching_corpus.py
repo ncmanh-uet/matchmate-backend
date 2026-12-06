@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from src.common.model_registry import MatchingRequestModel, UserModel, VenueModel
 from src.modules.matching import dependencies as matching_dependencies
@@ -28,6 +28,7 @@ class Candidate:
     budget: int = 60_000
 
 
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
 @pytest.mark.parametrize(
     ("play_type", "candidates", "expected_members"),
     [
@@ -83,7 +84,14 @@ class Candidate:
     ],
 )
 def test_phase1_matching_corpus(
-    client, auth_headers, db_session_factory, monkeypatch, play_type, candidates, expected_members
+    client,
+    auth_headers,
+    db_engine,
+    db_session_factory,
+    monkeypatch,
+    play_type,
+    candidates,
+    expected_members,
 ):
     clock = SimpleNamespace(now=lambda: NOW)
     monkeypatch.setattr(matching_dependencies, "SystemClock", lambda: clock)
@@ -127,6 +135,11 @@ def test_phase1_matching_corpus(
                     created_at=NOW - timedelta(minutes=entrant.minute),
                 )
             )
+        if db_engine.dialect.name == "postgresql":
+            # Explicit fixture IDs do not advance the PostgreSQL sequence.
+            db.flush()
+            sequence = func.pg_get_serial_sequence("matching_requests", "id")
+            db.execute(select(func.setval(sequence, PREVIOUS_REQUEST_ID)))
 
     response = client.post(
         "/matching/requests",
@@ -135,6 +148,7 @@ def test_phase1_matching_corpus(
     )
     assert response.status_code == 201, response.text
     result = response.json()
+    assert set(result) == {"request", "suggestion"}
     assert result["request"]["id"] == NEW_REQUEST_ID
     suggestion = result["suggestion"]
     if expected_members is None:

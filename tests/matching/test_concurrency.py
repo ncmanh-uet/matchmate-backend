@@ -9,6 +9,7 @@ from src.modules.auth.repositories.users import lock_user
 from src.modules.matching import dependencies as matching_dependencies
 from src.modules.matching.models import MatchingRequestModel
 from src.modules.sessions import dependencies as session_dependencies
+from src.modules.sessions.models import ParticipationModel, SessionModel
 
 
 @pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
@@ -112,10 +113,24 @@ def test_matching_and_booking_share_user_lock(
         booking_response.text
     )
     with db_session_factory() as session:
-        query = select(MatchingRequestModel).where(
+        matching_query = select(MatchingRequestModel).where(
             MatchingRequestModel.user_id == game_data["player"]
         )
-        requests = session.scalars(query).all()
+        requests = session.scalars(matching_query).all()
+        booking_query = (
+            select(ParticipationModel.session_id)
+            .join(SessionModel, ParticipationModel.session_id == SessionModel.id)
+            .where(
+                ParticipationModel.user_id == game_data["player"],
+                ParticipationModel.status == "ACCEPTED",
+                SessionModel.starts_at < ends_at,
+                SessionModel.ends_at > starts_at,
+            )
+        )
+        expected_session_id = (
+            game_data["first"] if booking == "approve" else booking_response.json()["id"]
+        )
+        assert session.scalars(booking_query).all() == [expected_session_id]
     if first == "booking":
         assert match_response.status_code == 409, match_response.text
         assert match_response.json()["error"]["code"] == "TIME_CONFLICT"

@@ -124,6 +124,25 @@
               }
             }
           },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "DATABASE_BUSY",
             "content": {
@@ -530,6 +549,25 @@
               }
             }
           },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "DATABASE_BUSY",
             "content": {
@@ -589,6 +627,25 @@
           },
           "422": {
             "description": "VALIDATION_ERROR hoặc INVALID_TIME_WINDOW",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -778,6 +835,25 @@
               }
             }
           },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "DATABASE_BUSY",
             "content": {
@@ -861,6 +937,25 @@
           },
           "422": {
             "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -993,6 +1088,25 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1101,6 +1215,25 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "description": "RATE_LIMITED: quá nhiều yêu cầu",
+            "headers": {
+              "Retry-After": {
+                "description": "Thời gian chờ tính bằng giây",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "500": {
             "content": {
