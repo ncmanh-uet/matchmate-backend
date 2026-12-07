@@ -71,3 +71,11 @@ src/modules/discovery/routers/sessions.py: router imports data layer src.modules
 ```
 
 [Checker](../../scripts/check_architecture.py) · [Các ca kiểm thử kiến trúc](../../tests/test_architecture.py)
+
+## Kiểm tra sau khi tích hợp `main` ngày 07/12/2026
+
+Trên mốc `4c1a524` cùng bản sửa demo Windows, toàn bộ suite đạt **474 ca trên SQLite và PostgreSQL 17.12**, với 0 ca bỏ qua. Ruff, kiểm tra định dạng và checker kiến trúc đều đạt. Demo SQLite cục bộ dừng cả cây tiến trình Uvicorn trước khi xóa DB tạm trên Windows. [Ca hồi quy](../../tests/integration/test_demo.py)
+
+Member 3 đã rà soát phần che dữ liệu và mã tương quan trong quy trình đổi khóa JWT và chính sách audit. Sau khi tạo lại API trên cùng image với khóa mới, JWT cũ nhận `401` và JWT mới nhận `200` trên tuyến cần xác thực. Mã `f728d6e7982a422ab31a4c0460cc50ff` khớp giữa phản hồi lỗi, log Nginx và log API. Email, mật khẩu, JWT, khóa ký và mật khẩu DB tổng hợp không xuất hiện trong các log và phản hồi lỗi đã kiểm. Audit bền vững và thời hạn lưu vẫn thuộc quyết định chung của nhóm. [Quy trình đổi khóa và audit](../cai-dat-va-tai.md#luân-chuyển-khóa-jwt-và-audit-thao-tác-ghi)
+
+Đã chạy bước kiểm tra thông tin xác thực trên image Docker `sha256:3bdb8706a2985e01f8de29dc6da9542d711fe56d9cf18bd2976756ec47e6dc9a`. Cấu hình và các lớp image đều đạt. Hai container API và migration trên stack PostgreSQL dùng cùng image này. Demo và smoke test HTTPS đạt trên cả PostgreSQL và SQLite. Các đợt gửi dồn nhận `429` kèm `Retry-After: 6`, với mã tương quan `2d74642a56464fa9956e24014f7e6057` cho lỗi `401` được theo dõi trên PostgreSQL và `43bb3610f76b4032ae8f0f57c7b65470` trên SQLite. [Kiểm tra image](../../scripts/check_image_credentials.py) · [Smoke test ingress](../../scripts/check_ingress.py)
