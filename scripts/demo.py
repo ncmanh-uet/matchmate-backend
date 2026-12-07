@@ -199,6 +199,30 @@ def run_demo(base_url: str, step: bool, ca_file: str | None = None) -> None:
     print("\nHOÀN TẤT: các bước đều gọi HTTP thật và kiểm tra dữ liệu trả về.")
 
 
+def stop_local_server(server: subprocess.Popen) -> None:
+    if server.poll() is not None:
+        return
+
+    if sys.platform == "win32":
+        # Python trong venv có thể chạy Uvicorn ở tiến trình con của launcher.
+        stopped = subprocess.run(
+            ["taskkill.exe", "/pid", str(server.pid), "/t", "/f"],
+            capture_output=True,
+            timeout=5,
+            check=False,
+        )
+        if server.poll() is None:
+            stopped.check_returncode()
+    else:
+        server.terminate()
+
+    try:
+        server.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        server.kill()
+        server.wait()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--step", action="store_true", help="Nhấn Enter trước mỗi bước demo")
@@ -271,12 +295,7 @@ def main() -> int:
                     )
                     run_demo(url, args.step)
                 finally:
-                    server.terminate()
-                    try:
-                        server.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        server.kill()
-                        server.wait()
+                    stop_local_server(server)
     except (DemoError, OSError, ValueError, subprocess.SubprocessError) as error:
         print(
             f"\nDEMO DỪNG: {error}\nCài dependency: python -m pip install -r requirements-dev.txt"

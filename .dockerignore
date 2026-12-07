@@ -1,14 +1,15 @@
 .git
 .github
 .venv
-__pycache__
+.vscode
 **/__pycache__
-*.pyc
-**/*.pyc
+**/*.py[cod]
 .pytest_cache
 .ruff_cache
-.env
-.env.*
+**/.env
+**/.env.*
+**/privkey.pem
+**/*.pdf
 data
 **/*.db
 **/*.db-*
@@ -16,6 +17,4 @@ data
 artifacts
 tests
 docs
-docs/Kien_Thuc_KTPM
 *.md
-docs/style_code_of_mine/
