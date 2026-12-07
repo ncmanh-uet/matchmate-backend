@@ -130,7 +130,7 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 - [ ] Re-run migration and integrity checks from a clean database with representative history. Check foreign keys, partial index predicates, timestamp round-trips, and sequences. Save a backup, restore it into a second database, and smoke-test the restored data.
 - [ ] Submit migration/setup and backup/restore commands, verification results, and recorded restore time.
-- [ ] On the demo stack, interrupt the DB, observe readiness and rollback, restart the API after the DB recovers, and rehearse application rollback against a compatible schema. Record detection, restart, and recovery times. Keep the restore target separate from the backup source.
+- [x] On the demo stack, interrupt the DB, observe readiness and rollback, restart the API after the DB recovers, and rehearse application rollback against a compatible schema. Record detection, restart, and recovery times. Keep the restore target separate from the backup source. [Local outage and image rollback evidence](../Implementation/phase4-member2.md#diễn-tập-mất-postgresql-và-quay-lui-image)
 
 **Member 3 — Matching and Discovery**
 

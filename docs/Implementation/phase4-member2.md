@@ -29,4 +29,25 @@ Measure-Command {
 
 Đối chiếu hai giá trị SHA-256 trước khi restore. Sau đó trỏ `DATABASE_URL` sang database restore, chạy `alembic current`, `alembic check` và khởi động API. Kiểm tra `/ready` rồi gọi `python -m scripts.demo --base-url http://127.0.0.1:8000` nếu API nghe ở cổng 8000.
 
-Lượt chạy này xác minh backup và restore trên một máy. Chuyển bản backup sang máy thứ hai, diễn tập mất DB và rollback image thuộc các lượt nghiệm thu tiếp theo. [Checklist Phase 4](../Architecture_Phase2/ke-hoach-trien-khai.md#phase-4--verification-and-delivery--2527-november)
+Lượt này xác minh backup và restore trên một máy. Xác minh bản backup chuyển sang máy thứ hai vẫn là một bước nghiệm thu riêng.
+
+## Diễn tập mất PostgreSQL và quay lui image
+
+Diễn tập dùng project Compose riêng với API, Nginx HTTPS và PostgreSQL. Image ứng viên build từ code `732f55a`. Image quay lui build từ `b7efaaa`, mốc đã nghiệm thu Phase 3. Chỉ Nginx công bố cổng localhost. Probe được gắn riêng vào container API thử nghiệm, bên ngoài image ứng viên.
+
+1. Tạo kèo, một lượt tham gia `PENDING` và một yêu cầu Matching chồng lịch ở trạng thái `ACTIVE`.
+2. Gọi API duyệt. Probe kiểm tra trên kết nối của Unit of Work rằng lượt tham gia đã là `ACCEPTED` và Matching đã là `CLOSED/CONFIRMED`, sau đó giữ giao dịch ngay trước commit. PostgreSQL báo kết nối `idle in transaction`. Kết nối độc lập vẫn thấy trạng thái cũ.
+3. Gửi `SIGKILL` đến đúng container PostgreSQL thử nghiệm. Kiểm tra `/ready`, `/health` và cho lệnh duyệt tiếp tục khi DB vẫn đang dừng. Sau khi PostgreSQL khởi động lại, đọc qua kết nối mới và so sánh với trạng thái trước khi duyệt.
+4. Tạo lại container API bằng image ứng viên, tháo probe, đợi `/ready` rồi chạy demo HTTPS. Tạo lại riêng container API với digest của bản trước, giữ nguyên DB và kiểm tra `alembic check` trước khi chạy lại demo.
+
+### Kết quả ngày 07/12/2026
+
+Trong lúc PostgreSQL 17.12 dừng, `/health` trả `200` và `/ready` trả `503 DATABASE_UNAVAILABLE`. Lệnh duyệt trả `503` với `outcome: unknown` vì kết nối mất lúc commit. Sau phục hồi, kết nối mới xác nhận lượt tham gia vẫn `PENDING` với `decided_at` rỗng. Matching vẫn `ACTIVE` với lý do và thời điểm đóng đều rỗng.
+
+- Từ lúc bắt đầu ngắt DB đến khi thấy `/ready` lỗi: **2,411 giây**. PostgreSQL nhận kết nối trở lại ở mốc **5,469 giây**.
+- Từ lúc DB nhận kết nối trở lại đến khi API trả `/ready` 200: **3,493 giây**, trong đó thao tác restart API đến readiness mất **3,306 giây**. Demo HTTPS hoàn tất sau **69,201 giây** tính từ lúc bắt đầu ngắt DB.
+- Image `b7efaaa` sẵn sàng sau **3,300 giây** kể từ lúc bắt đầu đổi image và qua demo HTTPS sau **64,704 giây**. Database OID và revision `0001_postgres_schema` khớp trước và sau khi quay lui. `alembic check` đạt với image cũ.
+
+Image ứng viên dùng digest `sha256:a7921e5d655e11b49fc78aef88d32498f44ee8e99ebb27625148e80d49673da2`. Image quay lui dùng digest `sha256:e605d1e08b7c0424d780f62482bbbd49a9267065fde04bbc9dbbb8c54ebf5e8d`. Kết quả JSON, log Compose và probe cục bộ nằm dưới `artifacts/member2-phase4/outage-drill/`.
+
+[Checklist Phase 4](../Architecture_Phase2/ke-hoach-trien-khai.md#phase-4--verification-and-delivery--2527-november)

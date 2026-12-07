@@ -131,7 +131,7 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 
 - [ ] Chạy lại di chuyển và kiểm tra toàn vẹn từ cơ sở dữ liệu sạch với dữ liệu lịch sử tiêu biểu. Kiểm tra khóa ngoại, điều kiện của chỉ mục có điều kiện, tính bảo toàn dấu thời gian qua ghi/đọc và các sequence. Lưu bản sao lưu, khôi phục vào cơ sở dữ liệu thứ hai và kiểm thử nhanh dữ liệu đã khôi phục.
 - [ ] Bàn giao các lệnh di chuyển/thiết lập và sao lưu/khôi phục, kết quả xác minh và thời gian khôi phục đã đo.
-- [ ] Trên hệ thống demo, làm gián đoạn DB, quan sát trạng thái sẵn sàng và rollback, khởi động lại API sau khi DB phục hồi, đồng thời diễn tập quay lui ứng dụng trên lược đồ tương thích. Ghi lại thời gian phát hiện, khởi động lại và phục hồi. Giữ đích khôi phục tách biệt với nguồn sao lưu.
+- [x] Trên hệ thống demo, làm gián đoạn DB, quan sát trạng thái sẵn sàng và rollback, khởi động lại API sau khi DB phục hồi, đồng thời diễn tập quay lui ứng dụng trên lược đồ tương thích. Ghi lại thời gian phát hiện, khởi động lại và phục hồi. Giữ đích khôi phục tách biệt với nguồn sao lưu. [Kết quả diễn tập cục bộ](../Implementation/phase4-member2.md#diễn-tập-mất-postgresql-và-quay-lui-image)
 
 **Thành viên 3 — Matching và Discovery**
 
