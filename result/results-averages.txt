@@ -1,0 +1,7 @@
+Workload,Users,Runs planned,Runs recorded,Runs measured,Measured with errors,Mean Logged in,Mean Requests,Mean Failed,Mean Req/s,Mean Successful req/s,Mean p50 (ms),Mean p95 (ms),Mean p99 (ms),Mean Invariant violations
+read,10,3,3,3,0,10.0,392.0,0.0,6.55,6.55,15.33,21.0,24.67,0.0
+read,50,3,3,3,0,50.0,1967.0,0.0,32.78,32.78,18.33,43.67,58.33,0.0
+read,100,3,3,3,0,100.0,3852.67,0.0,64.17,64.17,40.67,143.33,200.0,0.0
+lifecycle,10,3,3,3,0,10.0,1790.67,0.0,29.83,29.83,27.67,69.33,100.0,0.0
+lifecycle,50,3,3,3,0,50.0,3249.67,0.0,54.13,54.13,616.67,973.33,1200.0,0.0
+lifecycle,100,3,3,3,0,100.0,3060.33,0.0,50.97,50.97,1633.33,2366.67,2666.67,0.0
