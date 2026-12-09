@@ -8,5 +8,10 @@ _session_factory = create_session_factory(engine)
 
 
 def provide_catalog_service() -> CatalogService:
-    uow = SqlAlchemyUnitOfWork(_session_factory, DatabaseBusyError)
-    return CatalogService(uow=uow, repository=VenueRepository(lambda: uow.session))
+    uow = SqlAlchemyUnitOfWork(
+        session_factory=_session_factory,
+        busy_error_factory=DatabaseBusyError,
+    )
+    # Chỉ lấy DB Session khi service đã mở transaction qua uow.read().
+    venue_repository = VenueRepository(session_provider=lambda: uow.session)
+    return CatalogService(uow=uow, repository=venue_repository)
