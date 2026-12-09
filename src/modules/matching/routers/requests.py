@@ -44,10 +44,11 @@ def to_matching_response(result: MatchingServiceResult) -> MatchingResult:
     )
     suggestion_response = None
     if result.suggestion is not None:
-        values = asdict(result.suggestion)
-        for member in values["members"]:
+        suggestion_values = asdict(result.suggestion)
+        # Thuật toán dùng rank số; API trả mã trình như NEWBIE, TB.
+        for member in suggestion_values["members"]:
             member["skill_level"] = rank_to_skill(member["skill_level"])
-        suggestion_response = MatchingSuggestion.model_validate(values)
+        suggestion_response = MatchingSuggestion.model_validate(suggestion_values)
     return MatchingResult(request=request_response, suggestion=suggestion_response)
 
 

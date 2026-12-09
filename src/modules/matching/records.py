@@ -31,6 +31,8 @@ class MatchingRequestRecord:
 
 @dataclass(frozen=True)
 class MatchingCandidate:
+    """Ghép nhu cầu với hồ sơ công khai để thuật toán không phải đọc database."""
+
     request: MatchingRequestRecord
     player: PlayerSummary
 
@@ -59,6 +61,8 @@ class MatchingSuggestion:
 
 @dataclass(frozen=True)
 class CreateMatchingInput:
+    """Dữ liệu nghiệp vụ sau khi router chuyển từ schema HTTP sang DTO."""
+
     venue_id: int
     starts_at: datetime
     ends_at: datetime

@@ -9,6 +9,7 @@ IdInt = Annotated[int, Field(strict=True, gt=0, le=9223372036854775807)]
 VndInt = Annotated[int, Field(strict=True, ge=0, le=9223372036854775807)]
 
 
+# Kiểm tra kiểu, trường thừa và độ dài khung giờ ở biên HTTP.
 class CreateMatchingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

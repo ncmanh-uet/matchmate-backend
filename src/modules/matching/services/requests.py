@@ -52,19 +52,20 @@ class MatchingService:
         self, actor_user_id: int, data: CreateMatchingInput
     ) -> MatchingResult:
         with self._uow.write():
+            # Khóa user trước khi đọc/ghi để hai yêu cầu cùng người được xử lý tuần tự.
             if not self._lock_user(actor_user_id):
                 raise DomainError("UNAUTHORIZED", "Tài khoản không tồn tại")
             now = self._clock.now()
-            profile = self._profile.get_by_id(actor_user_id)
-            if profile is None:
+            caller_profile = self._profile.get_by_id(actor_user_id)
+            if caller_profile is None:
                 raise DomainError("UNAUTHORIZED", "Tài khoản không tồn tại")
-            if profile.gender not in (Gender.MALE, Gender.FEMALE):
+            if caller_profile.gender not in (Gender.MALE, Gender.FEMALE):
                 raise DomainError("PROFILE_INCOMPLETE", "Hồ sơ chưa có giới tính")
-            caller = to_player(profile)
-            active = self._venues.is_active(data.venue_id)
-            if active is None:
+            caller = to_player(caller_profile)
+            venue_is_active = self._venues.is_active(data.venue_id)
+            if venue_is_active is None:
                 raise DomainError("VENUE_NOT_FOUND", "Không tìm thấy sân")
-            if not active:
+            if not venue_is_active:
                 raise DomainError("VENUE_INACTIVE", "Sân không hoạt động")
             if not is_valid_time_window(data.starts_at, data.ends_at, now):
                 raise DomainError("INVALID_TIME_WINDOW", "Thời gian không hợp lệ")
@@ -79,13 +80,16 @@ class MatchingService:
                 raise DomainError("VALIDATION_ERROR", "Phí đề xuất vượt ngân sách của bạn")
             if self._matching.has_accepted_overlap(actor_user_id, data.starts_at, data.ends_at):
                 raise DomainError("TIME_CONFLICT", "Đã có lịch ACCEPTED chồng giờ")
+            # Đóng nhu cầu cũ và tạo nhu cầu mới trong cùng transaction; lỗi sẽ rollback cả hai.
             self._matching.close_active_for_user(
                 user_id=actor_user_id,
                 reason=CloseReason.REPLACED,
                 closed_at=now,
             )
-            created = self._matching.create(data=data, user_id=actor_user_id, created_at=now)
-            requests = self._matching.candidates(
+            created_request = self._matching.create(
+                data=data, user_id=actor_user_id, created_at=now
+            )
+            candidate_requests = self._matching.candidates(
                 MatchingFilter(
                     venue_id=data.venue_id,
                     play_type=data.play_type,
@@ -95,11 +99,12 @@ class MatchingService:
                     now=now,
                 )
             )
-            user_ids = [request.user_id for request in requests]
-            profiles = self._profiles.get_by_ids(user_ids)
+            # Đọc hồ sơ theo batch, không phát sinh một query cho mỗi ứng viên.
+            user_ids = [request.user_id for request in candidate_requests]
+            player_profiles = self._profiles.get_by_ids(user_ids)
             candidates = []
-            for request in requests:
-                candidate_profile = profiles.get(request.user_id)
+            for request in candidate_requests:
+                candidate_profile = player_profiles.get(request.user_id)
                 if candidate_profile is None:
                     continue
                 if candidate_profile.gender not in (Gender.MALE, Gender.FEMALE):
@@ -110,9 +115,9 @@ class MatchingService:
             outcome = "error"
             started_at = perf_counter()
             try:
-                suggestion = rules.find_group(caller, created, candidates)
+                suggestion = rules.find_group(caller, created_request, candidates)
                 outcome = "suggested" if suggestion is not None else "no_suggestion"
             finally:
                 record_matching_selection(len(candidates), perf_counter() - started_at, outcome)
             self._uow.commit()
-            return MatchingResult(request=created, suggestion=suggestion)
+            return MatchingResult(request=created_request, suggestion=suggestion)

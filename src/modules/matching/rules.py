@@ -45,12 +45,14 @@ def group_is_valid(
         return False
 
     requests = [request for _, request in members]
+    # Mỗi policy phải chấp nhận tất cả thành viên, không chỉ người gửi nhu cầu mới.
     for request in requests:
         for user in users:
             if not policy_allows(request.gender_policy, user.gender):
                 return False
 
     for user, request in members:
+        # Phí theo đề xuất của người gọi, ngân sách theo nhu cầu của từng thành viên.
         fee = fee_for(
             user.gender,
             caller_request.proposed_fee_male_vnd,
@@ -78,6 +80,7 @@ def find_group(
 
     caller_member = (caller, caller_request)
 
+    # Duyệt tổ hợp theo thứ tự trên và dừng ngay tại nhóm hợp lệ đầu tiên.
     for candidate_group in combinations(candidate_members, required_candidates):
         group = [caller_member, *candidate_group]
         if group_is_valid(group, caller_request):

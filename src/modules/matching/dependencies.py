@@ -14,14 +14,20 @@ _session_factory = create_session_factory(engine)
 
 
 def provide_matching_service() -> MatchingService:
-    uow = SqlAlchemyUnitOfWork(_session_factory, DatabaseBusyError)
-    profiles = SqlAlchemyPlayerProfileReader(lambda: uow.session)
+    uow = SqlAlchemyUnitOfWork(
+        session_factory=_session_factory,
+        busy_error_factory=DatabaseBusyError,
+    )
+    # Các adapter lấy DB Session từ cùng UoW, sau khi service mở transaction.
+    profile_reader = SqlAlchemyPlayerProfileReader(lambda: uow.session)
+    matching_repository = MatchingRepository(uow=uow)
+    venue_reader = VenueRepository(session_provider=lambda: uow.session)
     return MatchingService(
         uow=uow,
         clock=SystemClock(),
-        matching_repo=MatchingRepository(uow),
-        profile_reader=profiles,
-        profiles_reader=profiles,
-        venues=VenueRepository(lambda: uow.session),
+        matching_repo=matching_repository,
+        profile_reader=profile_reader,
+        profiles_reader=profile_reader,
+        venues=venue_reader,
         lock_user=partial(lock_user, uow),
     )

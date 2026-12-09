@@ -33,6 +33,8 @@ def to_matching_record(request_model: MatchingRequestModel) -> MatchingRequestRe
 
 
 class MatchingRepository:
+    """Đọc/ghi nhu cầu trên UoW của service; chỉ flush để lấy ID, không tự commit."""
+
     def __init__(self, uow: SqlAlchemyUnitOfWork) -> None:
         self._uow = uow
 
@@ -48,10 +50,12 @@ class MatchingRepository:
             )
             .exists()
         )
-        return bool(self._uow.session.scalar(select(overlap)))
+        query = select(overlap)
+        return bool(self._uow.session.scalar(query))
 
     def close_active_for_user(self, user_id: int, reason: CloseReason, closed_at: datetime) -> None:
-        self._uow.session.execute(
+        session = self._uow.session
+        query = (
             update(MatchingRequestModel)
             .where(
                 MatchingRequestModel.user_id == user_id,
@@ -61,6 +65,7 @@ class MatchingRepository:
                 status=MatchingStatus.CLOSED.value, closed_reason=reason.value, closed_at=closed_at
             )
         )
+        session.execute(query)
 
     def create(
         self, data: CreateMatchingInput, user_id: int, created_at: datetime
@@ -82,6 +87,7 @@ class MatchingRepository:
         )
         session = self._uow.session
         session.add(new_request)
+        # Flush cấp ID cho DTO; commit vẫn do service quyết định sau khi tìm nhóm.
         session.flush()
 
         return to_matching_record(new_request)
@@ -99,7 +105,8 @@ class MatchingRepository:
             .correlate(MatchingRequestModel)
             .exists()
         )
-        requests = self._uow.session.scalars(
+        session = self._uow.session
+        query = (
             select(MatchingRequestModel)
             .where(
                 MatchingRequestModel.status == "ACTIVE",
@@ -113,4 +120,5 @@ class MatchingRepository:
             )
             .order_by(MatchingRequestModel.created_at, MatchingRequestModel.id)
         )
+        requests = session.scalars(query)
         return [to_matching_record(request) for request in requests]
