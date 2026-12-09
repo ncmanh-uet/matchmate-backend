@@ -1,9 +1,12 @@
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from itertools import combinations
+from random import Random
 
 import pytest
 
 from src.common.enums import Gender, GenderPolicy, MatchingStatus, PlayType
+from src.modules.matching import rules
 from src.modules.matching.records import MatchingCandidate, MatchingRequestRecord, PlayerSummary
 from src.modules.matching.rules import find_group
 
@@ -216,3 +219,118 @@ def test_doubles_does_not_pool_member_budgets():
     ]
     # Total budget covers all fees, but one member cannot afford their own fee.
     assert find_group(CALLER, request, candidates) is None
+
+
+@pytest.mark.parametrize(
+    "ineligible",
+    [
+        candidate(rank=19),
+        candidate(gender=Gender.UNSPECIFIED),
+        candidate(gender=Gender.FEMALE, policy=GenderPolicy.FEMALE_ONLY),
+        candidate(budget=59_999),
+    ],
+    ids=["rank", "unspecified-gender", "policy", "budget"],
+)
+def test_doubles_prunes_ineligible_candidates_before_group_search(monkeypatch, ineligible):
+    request = replace(REQUEST, play_type=PlayType.DOUBLES)
+    candidates = [
+        replace(
+            ineligible,
+            player=replace(ineligible.player, id=1000 + index),
+            request=replace(
+                ineligible.request,
+                id=1000 + index,
+                user_id=1000 + index,
+                created_at=NOW - timedelta(minutes=2),
+            ),
+        )
+        for index in range(400)
+    ]
+    candidates.extend([candidate(600, 601), candidate(610, 611), candidate(620, 621)])
+    original_candidates = candidates.copy()
+    original_validation = rules.group_is_valid
+    full_group_checks = 0
+
+    def count_full_groups(members, caller_request):
+        nonlocal full_group_checks
+        if len(members) == 4:
+            full_group_checks += 1
+            # Bound algorithmic work without a machine-dependent time assertion.
+            assert full_group_checks <= 1
+        return original_validation(members, caller_request)
+
+    monkeypatch.setattr(rules, "group_is_valid", count_full_groups)
+    suggestion = find_group(CALLER, request, candidates)
+
+    assert suggestion is not None
+    assert [member.id for member in suggestion.members] == [100, 601, 611, 621]
+    assert full_group_checks == 1
+    assert candidates == original_candidates
+
+
+@pytest.mark.parametrize("play_type", list(PlayType))
+@pytest.mark.parametrize("gender", [Gender.MALE, Gender.FEMALE])
+def test_prefilter_preserves_first_valid_result_of_exhaustive_search(play_type, gender):
+    rng = Random(20261209)
+    caller = replace(CALLER, gender=gender)
+    required = rules.CAPACITY[play_type] - 1
+    for _ in range(100):
+        request = replace(
+            REQUEST,
+            play_type=play_type,
+            gender_policy=rng.choice(list(GenderPolicy)),
+            budget_max_vnd=rng.choice([39_999, 40_000, 59_999, 60_000]),
+        )
+        candidates = [
+            candidate(
+                request_id=200 + index,
+                user_id=300 + index,
+                rank=rng.randint(6, 12),
+                gender=rng.choice(list(Gender)),
+                policy=rng.choice(list(GenderPolicy)),
+                budget=rng.choice([39_999, 40_000, 59_999, 60_000]),
+                minute=rng.randint(1, 3),
+            )
+            for index in range(rng.randint(0, 8))
+        ]
+        rng.shuffle(candidates)
+        ordered = sorted(candidates, key=lambda item: (item.request.created_at, item.request.id))
+        expected = None
+        # Exhaustive baseline deliberately does not prefilter any candidates.
+        for group in combinations(ordered, required):
+            members = [(caller, request), *((item.player, item.request) for item in group)]
+            if rules.group_is_valid(members, request):
+                expected = rules.build_suggestion(members, request, required + 1)
+                break
+
+        assert find_group(caller, request, candidates) == expected
+
+
+@pytest.mark.parametrize("conflict", ["rank", "policy"])
+def test_doubles_skips_conflicting_pair_before_choosing_third_member(monkeypatch, conflict):
+    request = replace(REQUEST, play_type=PlayType.DOUBLES)
+    if conflict == "rank":
+        first = candidate(rank=7, minute=2)
+        remaining = [candidate(1000 + i, 2000 + i, rank=11) for i in range(399)]
+    else:
+        first = candidate(gender=Gender.FEMALE, minute=2)
+        remaining = [
+            candidate(1000 + i, 2000 + i, policy=GenderPolicy.MALE_ONLY) for i in range(399)
+        ]
+    candidates = [first, *remaining]
+    original_validation = rules.group_is_valid
+    full_group_checks = 0
+
+    def count_full_groups(members, caller_request):
+        nonlocal full_group_checks
+        if len(members) == 4:
+            full_group_checks += 1
+            assert full_group_checks <= 1
+        return original_validation(members, caller_request)
+
+    monkeypatch.setattr(rules, "group_is_valid", count_full_groups)
+    suggestion = find_group(CALLER, request, candidates)
+
+    assert suggestion is not None
+    assert [member.id for member in suggestion.members] == [100, 2000, 2001, 2002]
+    assert full_group_checks == 1

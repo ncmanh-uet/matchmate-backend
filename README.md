@@ -21,6 +21,7 @@ Backend của bài tập lớn môn Kiến trúc phần mềm (UET). Dự án d�
 | `POST /participations/{participation_id}/decision` | Duyệt hoặc từ chối | Host |
 | `DELETE /participations/{participation_id}` | Rút lượt của mình | Chủ lượt |
 | `POST /matching/requests` | Gợi ý ghép nhóm | JWT |
+| `DELETE /matching/requests/{request_id}` | Hủy nhu cầu tìm nhóm | Chủ nhu cầu |
 | `GET /health` | Kiểm tra tiến trình | Công khai |
 
 ## Kiến trúc

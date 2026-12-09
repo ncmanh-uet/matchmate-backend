@@ -1,5 +1,4 @@
 from dataclasses import asdict
-from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -9,14 +8,13 @@ from src.common.enums import rank_to_skill, skill_to_rank
 from src.common.records import SessionRecord
 from src.common.schemas import ErrorResponse, PageResult, SessionSummary
 from src.modules.discovery.dependencies import provide_discovery_service
-from src.modules.discovery.records import SessionFilter
+from src.modules.discovery.records import SessionSearchInput
 from src.modules.discovery.schemas import SessionQuery
 from src.modules.discovery.services.sessions import DiscoveryService
 
 
-def to_session_filter(query: SessionQuery, viewer_id: int | None) -> SessionFilter:
-    return SessionFilter(
-        now=datetime.now(timezone.utc),
+def to_session_search_input(query: SessionQuery) -> SessionSearchInput:
+    return SessionSearchInput(
         district_code=query.district_code,
         venue_id=query.venue_id,
         play_type=query.play_type,
@@ -27,7 +25,6 @@ def to_session_filter(query: SessionQuery, viewer_id: int | None) -> SessionFilt
         max_fee_vnd=query.max_fee_vnd,
         only_available=query.only_available,
         host_me=query.host_me,
-        host_user_id=viewer_id if query.host_me else None,
         limit=query.limit,
         offset=query.offset,
     )
@@ -65,8 +62,8 @@ def list_sessions(
     service: DiscoveryService = Depends(provide_discovery_service),
 ) -> PageResult[SessionSummary]:
     # host_me thiếu token: middleware trả 401 trước, service kiểm lại.
-    session_filter = to_session_filter(query, viewer_id)
-    page = service.search_sessions(session_filter, viewer_id)
+    search_input = to_session_search_input(query)
+    page = service.search_sessions(search_input, viewer_id)
     return PageResult[SessionSummary](
         items=[to_session_response(item) for item in page.items],
         total=page.total,

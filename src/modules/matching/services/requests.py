@@ -48,6 +48,19 @@ class MatchingService:
         self._venues = venues
         self._lock_user = lock_user
 
+    def cancel_matching_request(self, actor_user_id: int, request_id: int) -> None:
+        with self._uow.write():
+            if not self._lock_user(actor_user_id):
+                raise DomainError("UNAUTHORIZED", "Tài khoản không tồn tại")
+            request = self._matching.get_by_id(request_id)
+            if request is None:
+                raise DomainError("MATCHING_REQUEST_NOT_FOUND", "Không tìm thấy nhu cầu Matching")
+            if request.user_id != actor_user_id:
+                raise DomainError("FORBIDDEN", "Chỉ được hủy nhu cầu Matching của mình")
+            # Giữ nguyên lý do và thời điểm của các nhu cầu đã đóng.
+            self._matching.cancel(request_id, actor_user_id, self._clock.now())
+            self._uow.commit()
+
     def create_matching_request(
         self, actor_user_id: int, data: CreateMatchingInput
     ) -> MatchingResult:
@@ -66,7 +79,11 @@ class MatchingService:
                 raise DomainError("VENUE_NOT_FOUND", "Không tìm thấy sân")
             if not active:
                 raise DomainError("VENUE_INACTIVE", "Sân không hoạt động")
-            if not is_valid_time_window(data.starts_at, data.ends_at, now):
+            try:
+                valid_time = is_valid_time_window(data.starts_at, data.ends_at, now)
+            except ValueError:
+                valid_time = False
+            if not valid_time:
                 raise DomainError("INVALID_TIME_WINDOW", "Thời gian không hợp lệ")
             if not rules.policy_allows(data.gender_policy, caller.gender):
                 raise DomainError("ELIGIBILITY_MISMATCH", "Hồ sơ không đáp ứng policy giới tính")
