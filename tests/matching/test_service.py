@@ -8,16 +8,29 @@ import pytest
 from sqlalchemy import select
 
 from src.common import http_telemetry
-from src.common.enums import Gender, GenderPolicy, PlayType, rank_to_skill
+from src.common.enums import (
+    CloseReason,
+    Gender,
+    GenderPolicy,
+    MatchingStatus,
+    PlayType,
+    rank_to_skill,
+)
 from src.common.errors import DatabaseBusyError, DomainError
-from src.common.model_registry import MatchingRequestModel, UserModel, VenueModel
+from src.common.model_registry import (
+    MatchingRequestModel,
+    ParticipationModel,
+    SessionModel,
+    UserModel,
+    VenueModel,
+)
 from src.common.unit_of_work import SqlAlchemyUnitOfWork
 from src.modules.auth.repositories.profiles import SqlAlchemyPlayerProfileReader
 from src.modules.auth.repositories.users import lock_user
 from src.modules.catalog.repositories.venues import VenueRepository
 from src.modules.matching import dependencies as matching_dependencies
 from src.modules.matching import rules
-from src.modules.matching.records import CreateMatchingInput
+from src.modules.matching.records import CreateMatchingInput, MatchingFilter
 from src.modules.matching.repositories.requests import MatchingRepository
 from src.modules.matching.services.requests import MatchingService
 
@@ -32,6 +45,63 @@ DATA = CreateMatchingInput(
     budget_max_vnd=60_000,
     gender_policy=GenderPolicy.ANY,
 )
+
+
+def test_cancel_matching_request_keeps_history_and_allows_new_request(
+    client, auth_headers, matching_data, matching_payload, db_session_factory
+):
+    headers = auth_headers(100)
+    path = "/matching/requests/900"
+    assert client.delete(path, headers=headers).status_code == 204
+    with db_session_factory() as db:
+        closed = db.get(MatchingRequestModel, 900)
+        assert closed.status == "CLOSED"
+        assert closed.closed_reason == "CANCELLED"
+        assert closed.closed_at == NOW
+        assert db.get(MatchingRequestModel, 200).status == "ACTIVE"
+    assert client.delete(path, headers=headers).status_code == 204
+    response = client.post("/matching/requests", headers=headers, json=matching_payload)
+    assert response.status_code == 201, response.text
+    assert response.json()["request"]["id"] != 900
+    with db_session_factory() as db:
+        assert db.get(MatchingRequestModel, 900).closed_reason == "CANCELLED"
+
+
+@pytest.mark.parametrize("reason", ["REPLACED", "CONFIRMED", "CANCELLED"])
+def test_cancel_matching_preserves_closed_history(
+    client, auth_headers, matching_data, matching_payload, db_session_factory, reason
+):
+    closed_at = NOW - timedelta(minutes=1)
+    with db_session_factory.begin() as db:
+        request = db.get(MatchingRequestModel, 900)
+        request.status = "CLOSED"
+        request.closed_reason = reason
+        request.closed_at = closed_at
+    headers = auth_headers(100)
+    response = client.post("/matching/requests", headers=headers, json=matching_payload)
+    assert response.status_code == 201, response.text
+    current_id = response.json()["request"]["id"]
+    assert client.delete("/matching/requests/900", headers=headers).status_code == 204
+    with db_session_factory() as db:
+        old = db.get(MatchingRequestModel, 900)
+        assert old.closed_reason == reason
+        assert old.closed_at == closed_at
+        assert db.get(MatchingRequestModel, current_id).status == "ACTIVE"
+
+
+def test_cancel_matching_requires_owner_and_existing_request(
+    client, auth_headers, matching_data, db_session_factory
+):
+    assert client.delete("/matching/requests/900").status_code == 401
+    forbidden = client.delete("/matching/requests/900", headers=auth_headers(201))
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "FORBIDDEN"
+    missing = client.delete("/matching/requests/99999", headers=auth_headers(100))
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "MATCHING_REQUEST_NOT_FOUND"
+    assert client.delete("/matching/requests/0", headers=auth_headers(100)).status_code == 422
+    with db_session_factory() as db:
+        assert db.get(MatchingRequestModel, 900).status == "ACTIVE"
 
 
 @pytest.fixture
@@ -85,6 +155,24 @@ def matching_data(db_session_factory):
                     created_at=NOW - timedelta(minutes=1),
                 )
             )
+
+
+def test_cancel_matching_rolls_back_on_commit_failure(
+    db_session_factory, matching_data, monkeypatch
+):
+    service, uow, _, _, _ = build(db_session_factory)
+
+    def fail():
+        raise RuntimeError("cancel commit failure")
+
+    monkeypatch.setattr(uow, "commit", fail)
+    with pytest.raises(RuntimeError, match="cancel commit failure"):
+        service.cancel_matching_request(100, 900)
+    with db_session_factory() as db:
+        request = db.get(MatchingRequestModel, 900)
+        assert request.status == "ACTIVE"
+        assert request.closed_reason is None
+        assert request.closed_at is None
 
 
 def build(factory, *, rewrite=None):
@@ -273,3 +361,108 @@ def test_session_creation_writer_failure_rolls_back_session_and_matching(
     with db_session_factory() as db:
         assert db.scalars(select(SessionModel)).all() == []
         assert db.get(MatchingRequestModel, 900).status == "ACTIVE"
+
+
+@pytest.mark.parametrize("invalid", ["naive-start", "naive-end", "past", "too-short"])
+def test_invalid_service_time_returns_domain_error_and_keeps_old_request(
+    db_session_factory, matching_data, invalid
+):
+    if invalid == "naive-start":
+        data = replace(DATA, starts_at=DATA.starts_at.replace(tzinfo=None))
+    elif invalid == "naive-end":
+        data = replace(DATA, ends_at=DATA.ends_at.replace(tzinfo=None))
+    elif invalid == "past":
+        data = replace(DATA, starts_at=NOW, ends_at=NOW + timedelta(hours=2))
+    else:
+        data = replace(DATA, ends_at=DATA.starts_at + timedelta(minutes=59))
+    service, *_ = build(db_session_factory)
+
+    with pytest.raises(DomainError) as error:
+        service.create_matching_request(100, data)
+
+    assert error.value.code == "INVALID_TIME_WINDOW"
+    with db_session_factory() as db:
+        requests = db.scalars(
+            select(MatchingRequestModel).where(MatchingRequestModel.user_id == 100)
+        ).all()
+        assert [(item.id, item.status, item.closed_reason) for item in requests] == [
+            (900, "ACTIVE", None)
+        ]
+
+
+@pytest.mark.parametrize("closed_reason", [None, "REPLACED", "CONFIRMED", "CANCELLED"])
+def test_matching_mapper_returns_enum_fields(db_session_factory, matching_data, closed_reason):
+    if closed_reason is not None:
+        with db_session_factory.begin() as db:
+            request = db.get(MatchingRequestModel, 900)
+            request.status = "CLOSED"
+            request.closed_reason = closed_reason
+            request.closed_at = NOW
+    _, uow, repository, *_ = build(db_session_factory)
+
+    with uow.read():
+        request = repository.get_by_id(900)
+
+    assert isinstance(request.play_type, PlayType)
+    assert isinstance(request.gender_policy, GenderPolicy)
+    assert isinstance(request.status, MatchingStatus)
+    if closed_reason is None:
+        assert request.closed_reason is None
+    else:
+        assert isinstance(request.closed_reason, CloseReason)
+        assert request.closed_reason.value == closed_reason
+
+
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+@pytest.mark.parametrize("session_status", ["OPEN", "CANCELLED"])
+def test_matching_overlap_only_uses_open_sessions(
+    db_session_factory, matching_data, session_status
+):
+    with db_session_factory.begin() as db:
+        game = SessionModel(
+            host_user_id=201,
+            venue_id=10,
+            title="Overlap",
+            notes="",
+            starts_at=DATA.starts_at,
+            ends_at=DATA.ends_at,
+            play_type="SINGLES",
+            fee_male_vnd=60_000,
+            fee_female_vnd=40_000,
+            min_level=8,
+            max_level=10,
+            gender_policy="ANY",
+            status=session_status,
+            created_at=NOW,
+            cancelled_at=NOW if session_status == "CANCELLED" else None,
+        )
+        db.add(game)
+        db.flush()
+        # Mô phỏng cả dữ liệu lệch trạng thái sau import: kèo hủy, lượt còn ACCEPTED.
+        db.add(
+            ParticipationModel(
+                user_id=201,
+                session_id=game.id,
+                status="ACCEPTED",
+                gender_at_join="MALE",
+                quoted_fee_vnd=60_000,
+                created_at=NOW,
+            )
+        )
+    _, uow, repository, *_ = build(db_session_factory)
+    filters = MatchingFilter(
+        venue_id=10,
+        play_type=DATA.play_type,
+        starts_at=DATA.starts_at,
+        ends_at=DATA.ends_at,
+        exclude_user_id=100,
+        now=NOW,
+    )
+
+    with uow.read():
+        overlaps = repository.has_accepted_overlap(201, DATA.starts_at, DATA.ends_at)
+        candidates = repository.candidates(filters)
+
+    assert overlaps is (session_status == "OPEN")
+    expected_users = [211] if session_status == "OPEN" else [201, 211]
+    assert [item.user_id for item in candidates] == expected_users

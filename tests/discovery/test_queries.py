@@ -1,7 +1,14 @@
+from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy import event
 
-from src.common.model_registry import VenueModel
+from src.common.enums import PlayType
+from src.common.errors import DatabaseBusyError
+from src.common.model_registry import ParticipationModel, SessionModel, VenueModel
+from src.common.unit_of_work import SqlAlchemyUnitOfWork
+from src.modules.discovery.records import SessionFilter
+from src.modules.discovery.repositories.sessions import SessionSearchRepository
 
 
 def test_venue_filters_count_and_pagination_are_applied_before_page(
@@ -83,3 +90,84 @@ def test_discovery_count_and_page_share_postgres_snapshot(
     assert [item["id"] for item in page["items"]] == [game_data["second"]]
     assert page["items"][0]["venue"]["is_active"] is True
     assert client.get("/sessions").json()["total"] == 0
+
+
+@pytest.mark.parametrize("db_engine", ["sqlite", "postgres"], indirect=True)
+@pytest.mark.parametrize("only_available", [False, True])
+def test_count_filters_full_sessions_without_loading_host_projection(
+    db_engine, db_session_factory, game_data, only_available
+):
+    now = datetime(2030, 11, 1, 10, tzinfo=timezone.utc)
+    with db_session_factory.begin() as db:
+        db.get(SessionModel, game_data["first"]).play_type = "SINGLES"
+        db.add(
+            ParticipationModel(
+                user_id=game_data["player"],
+                session_id=game_data["first"],
+                status="ACCEPTED",
+                gender_at_join="FEMALE",
+                quoted_fee_vnd=40_000,
+                created_at=now,
+            )
+        )
+    count_queries = []
+
+    def capture_count(_conn, _cursor, statement, _params, _context, _many):
+        if statement.startswith("SELECT count("):
+            count_queries.append(statement)
+
+    uow = SqlAlchemyUnitOfWork(db_session_factory, DatabaseBusyError)
+    event.listen(db_engine, "before_cursor_execute", capture_count)
+    try:
+        with uow.read():
+            page = SessionSearchRepository(uow).find_sessions(
+                SessionFilter(now=now, only_available=only_available, limit=1)
+            )
+    finally:
+        event.remove(db_engine, "before_cursor_execute", capture_count)
+
+    assert page.total == (1 if only_available else 2)
+    expected_id = game_data["second"] if only_available else game_data["first"]
+    assert [item.id for item in page.items] == [expected_id]
+    assert isinstance(page.items[0].play_type, PlayType)
+    assert page.items[0].remaining_capacity == (3 if only_available else 0)
+    assert len(count_queries) == 1
+    assert "users" not in count_queries[0]
+    assert ("participations" in count_queries[0]) is only_available
+
+
+def test_host_history_keeps_full_games_when_only_available_is_true(
+    client, db_session_factory, game_data, auth_headers
+):
+    with db_session_factory.begin() as db:
+        db.get(SessionModel, game_data["first"]).play_type = "SINGLES"
+        db.add(
+            ParticipationModel(
+                user_id=game_data["player"],
+                session_id=game_data["first"],
+                status="ACCEPTED",
+                gender_at_join="FEMALE",
+                quoted_fee_vnd=40_000,
+                created_at=datetime(2030, 11, 1, tzinfo=timezone.utc),
+            )
+        )
+
+    response = client.get(
+        "/sessions",
+        params={"host_me": "true", "only_available": "true"},
+        headers=auth_headers(game_data["host"]),
+    )
+
+    assert response.status_code == 200
+    page = response.json()
+    assert page["total"] == 2
+    assert page["items"][0]["remaining_capacity"] == 0
+
+
+@pytest.mark.parametrize("path", ["/venues", "/sessions"])
+def test_empty_district_keeps_unfiltered_results(client, game_data, path):
+    unfiltered = client.get(path)
+    empty_district = client.get(path, params={"district_code": ""})
+
+    assert empty_district.status_code == 200
+    assert empty_district.json() == unfiltered.json()

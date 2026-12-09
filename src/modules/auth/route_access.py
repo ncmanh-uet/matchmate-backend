@@ -11,6 +11,7 @@ class RouteAccess(Enum):
 
 
 ROUTE_ACCESS = {
+    ("DELETE", "/matching/requests/{request_id}"): RouteAccess.AUTHENTICATED,
     ("GET", "/health"): RouteAccess.PUBLIC,
     ("GET", "/ready"): RouteAccess.PUBLIC,
     ("GET", "/metrics"): RouteAccess.PUBLIC,

@@ -1,7 +1,5 @@
 """Select the first valid group without database, HTTP, or clock access."""
 
-from itertools import combinations
-
 from src.common.enums import Gender, GenderPolicy, PlayType
 from src.modules.matching.records import (
     MatchingCandidate,
@@ -70,22 +68,52 @@ def find_group(
     capacity = CAPACITY[caller_request.play_type]
     required_candidates = capacity - 1
 
+    caller_member = (caller, caller_request)
+    if not group_is_valid([caller_member], caller_request):
+        return None
+
+    # A valid group must also be valid for each caller/candidate pair.
+    # Keep the full-group check below for constraints between candidates.
+    compatible_candidates = []
+    for candidate in candidates:
+        candidate_member = (candidate.player, candidate.request)
+        if group_is_valid([caller_member, candidate_member], caller_request):
+            compatible_candidates.append(candidate)
     ordered_candidates = sorted(
-        candidates,
+        compatible_candidates,
         key=lambda candidate: (candidate.request.created_at, candidate.request.id),
     )
     candidate_members = [(candidate.player, candidate.request) for candidate in ordered_candidates]
 
-    caller_member = (caller, caller_request)
+    candidate_count = len(candidate_members)
+    if candidate_count < required_candidates:
+        return None
 
-    for candidate_group in combinations(candidate_members, required_candidates):
-        group = [caller_member, *candidate_group]
-        if group_is_valid(group, caller_request):
-            return build_suggestion(
-                group=group,
-                caller_request=caller_request,
-                capacity=capacity,
-            )
+    if caller_request.play_type == PlayType.SINGLES:
+        return build_suggestion(
+            group=[caller_member, candidate_members[0]],
+            caller_request=caller_request,
+            capacity=capacity,
+        )
+
+    # Duyệt i < j < k như combinations, nhưng bỏ cặp sai trước vòng lặp k.
+    for first_index in range(candidate_count - 2):
+        first_member = candidate_members[first_index]
+        for second_index in range(first_index + 1, candidate_count - 1):
+            second_member = candidate_members[second_index]
+            partial_group = [caller_member, first_member, second_member]
+            if not group_is_valid(partial_group, caller_request):
+                continue
+
+            for third_index in range(second_index + 1, candidate_count):
+                third_member = candidate_members[third_index]
+                group = [*partial_group, third_member]
+                if group_is_valid(group, caller_request):
+                    return build_suggestion(
+                        group=group,
+                        caller_request=caller_request,
+                        capacity=capacity,
+                    )
 
     return None
 

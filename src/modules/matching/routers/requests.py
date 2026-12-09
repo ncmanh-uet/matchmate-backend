@@ -1,6 +1,7 @@
 from dataclasses import asdict
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, Response, status
 from fastapi.security import HTTPBearer
 
 from src.common.dependencies import provide_current_user_id
@@ -39,6 +40,7 @@ def to_matching_input(body: CreateMatchingRequest) -> CreateMatchingInput:
 
 
 def to_matching_response(result: MatchingServiceResult) -> MatchingResult:
+    """Dựng phản hồi POST cho nhu cầu vừa được tạo ACTIVE trong transaction."""
     request_response = MatchingRequestSelf.model_validate(
         {**asdict(result.request), "effective_status": EffectiveStatus.ACTIVE}
     )
@@ -52,6 +54,30 @@ def to_matching_response(result: MatchingServiceResult) -> MatchingResult:
 
 
 router = APIRouter(tags=["Discovery"])
+
+
+@router.delete(
+    "/matching/requests/{request_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(_bearer)],
+    summary="Hủy nhu cầu Matching của mình",
+    description="Đóng nhu cầu ACTIVE với lý do CANCELLED. Gọi lại với nhu cầu đã đóng trả 204.",
+    responses={
+        **_UNAUTHORIZED,
+        403: {"model": ErrorResponse, "description": "FORBIDDEN"},
+        404: {"model": ErrorResponse, "description": "MATCHING_REQUEST_NOT_FOUND"},
+        **_VALIDATION,
+        429: RATE_LIMITED_RESPONSE,
+        **_BUSY,
+    },
+)
+def cancel_matching_request(
+    request_id: Annotated[int, Path(gt=0, le=9223372036854775807)],
+    actor_user_id: int = Depends(provide_current_user_id),
+    service: MatchingService = Depends(provide_matching_service),
+) -> Response:
+    service.cancel_matching_request(actor_user_id=actor_user_id, request_id=request_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

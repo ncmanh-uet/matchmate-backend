@@ -1,12 +1,17 @@
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
 
 from src.common.enums import Gender, PlayType, SkillLevel, skill_to_rank
-from src.modules.discovery.records import SessionFilter
-from src.modules.discovery.routers.sessions import to_session_filter
+from src.common.errors import DomainError
+from src.modules.discovery.records import SessionFilter, SessionSearchInput
+from src.modules.discovery.routers.sessions import to_session_search_input
 from src.modules.discovery.schemas import SessionQuery
+from src.modules.discovery.services.sessions import DiscoveryService
 
 
 def _first(enum_cls):
@@ -68,7 +73,7 @@ def test_session_query_accepts_complete_time_window():
     assert query.available_from < query.available_to
 
 
-def test_to_session_filter_maps_fields_and_host_id():
+def test_to_session_search_input_maps_user_filters():
     skill = _first(SkillLevel)
     gender = _first(Gender)
     play_type = _first(PlayType)
@@ -85,9 +90,9 @@ def test_to_session_filter_maps_fields_and_host_id():
         offset=5,
     )
 
-    result = to_session_filter(query, viewer_id=42)
+    result = to_session_search_input(query)
 
-    assert isinstance(result, SessionFilter)
+    assert isinstance(result, SessionSearchInput)
     assert result.district_code == "Q1"
     assert result.venue_id == 3
     assert result.play_type == play_type
@@ -96,23 +101,53 @@ def test_to_session_filter_maps_fields_and_host_id():
     assert result.max_fee_vnd == 50000
     assert result.only_available is False
     assert result.host_me is True
-    assert result.host_user_id == 42
     assert (result.limit, result.offset) == (10, 5)
-    assert result.now.tzinfo is not None
+    assert not hasattr(result, "now")
+    assert not hasattr(result, "host_user_id")
 
 
-def test_to_session_filter_does_not_set_host_id_when_host_me_is_false():
+def test_to_session_search_input_keeps_public_search():
     query = SessionQuery(host_me=False)
 
-    result = to_session_filter(query, viewer_id=42)
+    result = to_session_search_input(query)
 
-    assert result.host_user_id is None
     assert result.host_me is False
 
 
-def test_to_session_filter_allows_missing_viewer_id_when_host_me_is_false():
-    query = SessionQuery(host_me=False)
+@pytest.mark.parametrize("host_me", [False, True])
+@pytest.mark.parametrize("only_available", [False, True])
+def test_service_resolves_clock_and_host_filters(host_me, only_available):
+    now = datetime(2030, 11, 1, tzinfo=timezone.utc)
+    uow = Mock()
+    uow.read.return_value = nullcontext()
+    repository = Mock()
+    service = DiscoveryService(uow, SimpleNamespace(now=lambda: now), repository)
+    data = SessionSearchInput(
+        host_me=host_me, only_available=only_available, district_code="Q1", limit=10, offset=2
+    )
 
-    result = to_session_filter(query, viewer_id=None)
+    result = service.search_sessions(data, viewer_id=42)
 
-    assert result.host_user_id is None
+    assert result is repository.find_sessions.return_value
+    filters = repository.find_sessions.call_args.args[0]
+    assert isinstance(filters, SessionFilter)
+    assert filters.now == now
+    assert filters.host_user_id == (42 if host_me else None)
+    assert filters.only_listable is (not host_me)
+    assert filters.only_available is (False if host_me else only_available)
+    assert filters.district_code == "Q1"
+    assert (filters.limit, filters.offset) == (10, 2)
+    assert data.only_available is only_available
+
+
+def test_host_search_requires_login_before_opening_read_transaction():
+    uow = Mock()
+    repository = Mock()
+    service = DiscoveryService(uow, Mock(), repository)
+
+    with pytest.raises(DomainError) as error:
+        service.search_sessions(SessionSearchInput(host_me=True), viewer_id=None)
+
+    assert error.value.code == "UNAUTHORIZED"
+    uow.read.assert_not_called()
+    repository.find_sessions.assert_not_called()

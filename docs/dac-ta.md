@@ -49,12 +49,21 @@ Khi trả về, kèo có thêm `display_status`, tính theo thứ tự sau:
 - **Lỗi:** `422` nếu tham số sai hoặc có tham số lạ
 - **Kết quả:** `200`, `items` và `total`. Chỉ sân đang hoạt động, sắp theo `id`. Không có kết quả vẫn là `200` với `items` rỗng
 
+`district_code` được so khớp chính xác. Bỏ tham số hoặc gửi chuỗi rỗng (`district_code=`)
+đều có nghĩa là không lọc theo quận; quy tắc này cũng áp dụng cho `GET /sessions`.
+
 ### GET /sessions (công khai, trừ `host_me=true`)
 
 - **Gửi:** `district_code`, `venue_id`, `play_type`, `skill_level`, `gender`, `max_fee_vnd`, `available_from`, `available_to`, `only_available`, `host_me`, `limit`, `offset`
 - **Quy tắc:** `available_from` và `available_to` phải cùng có hoặc cùng vắng, có múi giờ, mốc đầu nhỏ hơn mốc cuối. Phí không âm. `host_me=true` chỉ trả kèo của người đang đăng nhập
 - **Lỗi:** `401` nếu `host_me=true` thiếu token, `422` nếu bộ lọc sai hoặc có tham số lạ
 - **Kết quả:** `200`, `items` và `total`, sắp theo `starts_at` rồi `id`
+
+Tìm kiếm công khai chỉ trả kèo `OPEN`, chưa bắt đầu và tại sân đang hoạt động.
+`only_available=true` (mặc định) lọc thêm các kèo còn chỗ.
+Với `host_me=true`, API trả cả lịch sử kèo của host, gồm kèo đầy, đã bắt đầu,
+đã kết thúc, đã hủy và kèo tại sân inactive. Chế độ này bỏ qua `only_available`,
+kể cả khi client gửi `only_available=true`; các bộ lọc còn lại vẫn được áp dụng.
 
 ## Kèo
 
@@ -106,9 +115,24 @@ Nếu duyệt và hủy chạy gần nhau, kết quả theo thứ tự commit. H
 - **Lỗi:** `422` (kể cả phí của chính mình vượt ngân sách), `404 VENUE_NOT_FOUND`, `409 PROFILE_INCOMPLETE`, `ELIGIBILITY_MISMATCH`, `TIME_CONFLICT`
 - **Kết quả:** `201`: yêu cầu mới và `suggestion`. Mỗi người chỉ giữ một yêu cầu `ACTIVE`, yêu cầu mới thay yêu cầu cũ nên gọi lặp tạo bản mới
 
+`effective_status=ACTIVE` trong phản hồi POST mô tả nhu cầu vừa tạo tại thời điểm
+nghiệp vụ được xử lý. Phản hồi này không phải kết quả đọc lại trạng thái nhu cầu
+ở một thời điểm sau đó.
+
 Cách chọn nhóm: ứng viên phải cùng sân, giờ chính xác, loại kèo, còn hiệu lực và không có lịch `ACCEPTED` chồng giờ. Xét theo `created_at` rồi `id`. Kèo đơn cần 1 ứng viên, kèo đôi xét tổ hợp 3 ứng viên. Nhóm đầu tiên thỏa mọi điều kiện được chọn: chênh trình không quá 2 bậc, `gender_policy` của mọi người phù hợp, ngân sách từng người đủ. Phí của nhóm theo hai mức người gọi đề xuất (nam theo phí nam, nữ theo phí nữ), mỗi mức không vượt ngân sách của đúng người đó.
 
 Không đủ người thì `suggestion=null`, đó là kết quả bình thường. Khi có nhóm, `requires_confirmation=true`. Matching chỉ gợi ý: không tạo kèo, không giữ chỗ. Yêu cầu cũng bị đóng khi người đó xác nhận một lịch chồng giờ (tạo kèo hoặc được duyệt).
+
+### DELETE /matching/requests/{request_id} (chủ nhu cầu)
+
+Người dùng đăng nhập có thể hủy nhu cầu của mình bằng ID. API trả `204` với body rỗng.
+Nhu cầu `ACTIVE` chuyển thành `CLOSED`, ghi `closed_reason=CANCELLED` và `closed_at`.
+Bản ghi được giữ lại để tra lịch sử. Gọi lại với nhu cầu đã đóng trả `204` và giữ nguyên lý do,
+thời điểm đóng. Người dùng có thể gửi nhu cầu mới sau khi hủy.
+
+API trả `401` khi chưa đăng nhập, `403 FORBIDDEN` khi nhu cầu thuộc người khác,
+`404 MATCHING_REQUEST_NOT_FOUND` khi ID không tồn tại và `422` khi ID không hợp lệ.
+Lệnh hủy dùng cùng khóa người dùng với tạo nhu cầu và xác nhận lịch chơi.
 
 ## Khác
 

@@ -78,3 +78,73 @@ Các lượt đo chạy trên bản làm việc sau refactor tại mốc nền `
 Phép đo riêng hàm chọn nhóm dùng dữ liệu tổng hợp cho kèo đôi và lấy trung vị ba lần. Với 10, 50, 100 và 200 ứng viên, ca không có nhóm do lệch trình độ lần lượt mất khoảng 0,15 ms, 18,72 ms, 161,95 ms và 2.718,46 ms. Ca có nhóm ở tổ hợp đầu mất dưới 0,1 ms mỗi mức. Phép đo này chỉ tính lời gọi hàm, nên số liệu khác độ trễ toàn endpoint.
 
 Kết quả chi tiết lưu cục bộ ở `artifacts/member3-refactor-check-20261202/`.
+
+## Hoàn thiện nghiệp vụ Member 3 ngày 09/12/2026
+
+Bản làm việc trên nền `e927392` giữ nguyên cấu trúc thư mục và hoàn thiện Catalog,
+Matching, Discovery theo kế hoạch bảy bước. Cách viết tham chiếu mẫu local trong
+`docs/style_code_of_mine`: biến rõ nghĩa, kiểm tra điều kiện trực tiếp và truy vấn
+SQLAlchemy theo từng bước. Các điểm gọi và test được cập nhật cùng thay đổi nội bộ.
+
+Matching lọc ứng viên theo caller trước, rồi duyệt kèo đôi theo thứ tự `i < j < k`.
+Nhóm ba người gồm caller và hai ứng viên được kiểm trước vòng lặp người thứ tư.
+Cặp sai trình hoặc policy bị loại sớm; nhóm đủ bốn người vẫn được kiểm lại. Giữ
+first-valid, thứ tự `(created_at, id)`, phí của caller và ngân sách riêng từng người.
+Test đối chiếu với vét cạn chạy 400 tình huống cố định. Các ca rank và policy với
+400 ứng viên xác nhận chỉ cần kiểm một nhóm đủ bốn người thay vì duyệt những nhóm
+chứa cặp đã biết không hợp lệ. [Thuật toán](../../src/modules/matching/rules.py) ·
+[Test Strategy](../../tests/matching/test_strategy.py)
+
+Service Matching chuyển datetime thiếu timezone thành `INVALID_TIME_WINDOW`, giữ
+thứ tự lỗi hiện hành và không thay nhu cầu cũ khi kiểm tra thất bại. Mapper Matching
+trả đúng Enum; hai truy vấn lịch chồng giờ chỉ xét kèo `OPEN` có lượt `ACCEPTED`.
+Ca dữ liệu lệch trạng thái sau import xác nhận kèo đã hủy không chặn Matching.
+[Service và repository tests](../../tests/matching/test_service.py)
+
+Discovery nhận `SessionSearchInput` từ router. Service bổ sung thời gian từ Clock
+và danh tính đã xác thực để tạo `SessionFilter`. Mapper phiên trả `PlayType`.
+Truy vấn count dùng cùng điều kiện và snapshot với page, bỏ projection và join host;
+chỉ cần subquery đếm lượt khi lọc chỗ trống. SQLite `EXPLAIN QUERY PLAN` khi không
+lọc chỗ chỉ còn scan `sessions` và tìm `venues` theo khóa chính. Khi lọc chỗ,
+subquery dùng index `ix_participations_session_status`. Các ca count/page và đổi
+trạng thái sân giữa hai truy vấn đạt trên PostgreSQL.
+[Discovery tests](../../tests/discovery/test_queries.py)
+
+Đặc tả làm rõ hành vi đã có: quận rỗng tương đương không lọc; `host_me=true` lấy
+lịch sử và bỏ qua `only_available`; `effective_status=ACTIVE` của POST mô tả nhu
+cầu vừa tạo tại thời điểm xử lý. Không thêm endpoint đọc hoặc thay quy tắc đầu vào.
+[Đặc tả](../dac-ta.md)
+
+### Kiểm chứng tích hợp
+
+Toàn bộ suite đạt **513 passed, 0 failed, 0 skipped** trên Windows, Python 3.14.2,
+SQLite và PostgreSQL 17.12. PostgreSQL dùng container tạm riêng, mỗi fixture tạo
+và xóa DB riêng. Các ca tích hợp Sessions/Identity, corpus, rollback và tranh chấp
+đều đạt. Ruff, kiểm tra định dạng và checker kiến trúc đều đạt. Bằng chứng JUnit
+lưu cục bộ tại [member3-seven-steps-tests.xml](../../artifacts/member3-seven-steps-tests.xml).
+
+Đặt `MATCHMATE_TEST_POSTGRES_URL` tới PostgreSQL kiểm thử theo
+[hướng dẫn Member 2](phase3-member2.md#migration-và-nhập-lịch-sử-sqlite), rồi chạy:
+
+```powershell
+$env:PYTHONUTF8 = '1'
+.venv/Scripts/python.exe -B -m pytest -q -rs --tb=short -p no:cacheprovider --junitxml=artifacts/member3-seven-steps-tests.xml
+.venv/Scripts/python.exe -m ruff check .
+.venv/Scripts/python.exe -m ruff format --check .
+.venv/Scripts/python.exe -B -m scripts.check_architecture
+git diff --check
+```
+
+### Phép đo riêng hàm chọn nhóm
+
+So sánh nguồn `rules.py` tại `e927392` với bản làm việc trên cùng dữ liệu, lấy
+trung vị ba lần. Caller rank 9; ứng viên cũ nhất rank 7, những người còn lại rank 11;
+tất cả là nam, policy ANY và đủ ngân sách. Mọi ứng viên hợp riêng với caller,
+nhưng ứng viên đầu không hợp với các ứng viên sau. Kết quả ở cả hai bản đều là
+caller và ba ứng viên rank 11 đầu tiên.
+
+- 400 ứng viên: bản nền **81,726 ms**, bản mới **1,153 ms**.
+- 800 ứng viên: bản nền **325,729 ms**, bản mới **2,329 ms**.
+
+Đây là số đo hàm thuần trên máy local, không bao gồm DB, HTTP hoặc tranh chấp khóa.
+Kết quả này không thay thế benchmark tải chính thức của phiên bản sẽ nộp báo cáo.

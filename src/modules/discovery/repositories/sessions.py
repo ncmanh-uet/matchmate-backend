@@ -42,7 +42,8 @@ def to_session_record(
     accepted_count: int,
     now: datetime,
 ) -> SessionRecord:
-    capacity = CAPACITY[PlayType(session_model.play_type)]
+    play_type = PlayType(session_model.play_type)
+    capacity = CAPACITY[play_type]
     remaining_capacity = capacity - accepted_count
     venue = to_venue_record(venue_model)
     status = SessionStatus(session_model.status)
@@ -64,7 +65,7 @@ def to_session_record(
         notes=session_model.notes,
         starts_at=session_model.starts_at,
         ends_at=session_model.ends_at,
-        play_type=session_model.play_type,
+        play_type=play_type,
         fee_male_vnd=session_model.fee_male_vnd,
         fee_female_vnd=session_model.fee_female_vnd,
         min_level=session_model.min_level,
@@ -108,7 +109,7 @@ class SessionSearchRepository:
             (SessionModel.play_type == PlayType.SINGLES.value, CAPACITY[PlayType.SINGLES]),
             else_=CAPACITY[PlayType.DOUBLES],
         )
-        base_query = (
+        page_query = (
             select(
                 SessionModel,
                 VenueModel,
@@ -192,13 +193,17 @@ class SessionSearchRepository:
         if filters.only_available:
             conditions.append(accepted_count < capacity)
 
-        # Đếm tổng số kèo thỏa mãn toàn bộ điều kiện
-        filtered_query = base_query.where(*conditions).subquery()
-
-        total = session.scalar(select(func.count()).select_from(filtered_query)) or 0
+        # Count chỉ cần bảng và điều kiện lọc, không cần projection host để hiển thị.
+        count_query = (
+            select(func.count())
+            .select_from(SessionModel)
+            .join(VenueModel, VenueModel.id == SessionModel.venue_id)
+            .where(*conditions)
+        )
+        total = session.scalar(count_query) or 0
 
         rows = session.execute(
-            base_query.where(*conditions)
+            page_query.where(*conditions)
             .order_by(
                 SessionModel.starts_at,
                 SessionModel.id,
