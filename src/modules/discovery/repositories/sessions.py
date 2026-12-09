@@ -79,6 +79,8 @@ def to_session_record(
 
 
 class SessionSearchRepository:
+    """Đọc danh sách kèo và dữ liệu công khai của sân, chủ kèo trong UoW bên gọi."""
+
     def __init__(self, uow: SqlAlchemyUnitOfWork) -> None:
         self._uow = uow
 
@@ -94,6 +96,7 @@ class SessionSearchRepository:
             )
 
         host = aliased(UserModel)
+        # Biểu thức SQL đếm người đã được duyệt cho từng kèo, không query trong vòng lặp.
         accepted_count = (
             select(func.count())
             .where(
@@ -192,12 +195,12 @@ class SessionSearchRepository:
         if filters.only_available:
             conditions.append(accepted_count < capacity)
 
-        # Đếm tổng số kèo thỏa mãn toàn bộ điều kiện
+        # Count và trang dùng cùng điều kiện; tổng số được tính trước limit/offset.
         filtered_query = base_query.where(*conditions).subquery()
+        count_query = select(func.count()).select_from(filtered_query)
+        total = session.scalar(count_query) or 0
 
-        total = session.scalar(select(func.count()).select_from(filtered_query)) or 0
-
-        rows = session.execute(
+        page_query = (
             base_query.where(*conditions)
             .order_by(
                 SessionModel.starts_at,
@@ -205,7 +208,9 @@ class SessionSearchRepository:
             )
             .limit(filters.limit)
             .offset(filters.offset)
-        ).all()
+        )
+        result = session.execute(page_query)
+        rows = result.all()
 
         items = []
         for (
@@ -215,7 +220,7 @@ class SessionSearchRepository:
             host_name,
             host_rank,
             host_gender,
-            count,
+            accepted_player_count,
         ) in rows:
             host_profile = PlayerSummary(
                 id=host_id,
@@ -227,7 +232,7 @@ class SessionSearchRepository:
                 session_model=session_model,
                 venue_model=venue_model,
                 host=host_profile,
-                accepted_count=count,
+                accepted_count=accepted_player_count,
                 now=filters.now,
             )
             items.append(record)

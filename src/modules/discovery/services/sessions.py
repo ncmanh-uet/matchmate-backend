@@ -28,8 +28,10 @@ class DiscoveryService:
         with self._uow.read():
             now = self._clock.now()
 
+            # Bộ lọc là dataclass frozen: tạo bản mới, dùng cùng một mốc thời gian.
             if filt.host_me:
-                filt = replace(
+                # Chủ kèo được xem cả kèo đã đóng, hết giờ hoặc hết chỗ.
+                effective_filters = replace(
                     filt,
                     now=now,
                     host_user_id=viewer_id,
@@ -37,5 +39,5 @@ class DiscoveryService:
                     only_available=False,
                 )
             else:
-                filt = replace(filt, now=now, host_user_id=None)
-            return self._repository.find_sessions(filt)
+                effective_filters = replace(filt, now=now, host_user_id=None)
+            return self._repository.find_sessions(effective_filters)

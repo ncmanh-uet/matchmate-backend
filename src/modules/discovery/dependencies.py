@@ -9,5 +9,10 @@ _session_factory = create_session_factory(engine)
 
 
 def provide_discovery_service() -> DiscoveryService:
-    uow = SqlAlchemyUnitOfWork(_session_factory, DatabaseBusyError)
-    return DiscoveryService(uow=uow, clock=SystemClock(), repository=SessionSearchRepository(uow))
+    uow = SqlAlchemyUnitOfWork(
+        session_factory=_session_factory,
+        busy_error_factory=DatabaseBusyError,
+    )
+    # Repository dùng transaction do service mở, để count và trang đọc cùng snapshot.
+    session_repository = SessionSearchRepository(uow=uow)
+    return DiscoveryService(uow=uow, clock=SystemClock(), repository=session_repository)
