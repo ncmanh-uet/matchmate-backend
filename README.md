@@ -29,6 +29,9 @@ Backend có năm module trong `src/modules/`. Mỗi module có router, service v
 
 Chi tiết ở [docs/kien-truc.md](docs/kien-truc.md).
 
+Nếu bắt đầu từ demo KTPM, xem [hướng dẫn đọc code Member 3](docs/huong-dan-doc-code-member3.md)
+để theo dõi Catalog, Discovery và Matching từ router đến database.
+
 Xem [bàn giao PostgreSQL của Member 2](docs/Implementation/phase3-member2.md), [nghiệm thu Phase 4 của Member 3](docs/Implementation/phase4-member3.md) và [cách chạy HTTPS với PostgreSQL](docs/cai-dat-va-tai.md#https-với-postgresql).
 
 ## Chạy
