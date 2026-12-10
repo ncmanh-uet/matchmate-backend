@@ -1,0 +1,7 @@
+Workload,Users,Pairs planned,SQLite runs measured,PostgreSQL runs measured,Complete pairs,SQLite mean Successful req/s,PostgreSQL mean Successful req/s,Change pct Successful req/s,SQLite mean p50 (ms),PostgreSQL mean p50 (ms),Change pct p50 (ms),SQLite mean p95 (ms),PostgreSQL mean p95 (ms),Change pct p95 (ms),SQLite mean p99 (ms),PostgreSQL mean p99 (ms),Change pct p99 (ms),SQLite mean Failed,PostgreSQL mean Failed,Change pct Failed
+lifecycle,10,1,1,1,1,28.88,30.96,7.2,25.0,22.0,-12.0,130.0,51.0,-60.77,360.0,65.0,-81.94,0.0,0.0,
+lifecycle,50,1,0,1,0,,,,,,,,,,,,,,,
+lifecycle,100,1,0,1,0,,,,,,,,,,,,,,,
+read,10,1,1,1,1,6.61,6.64,0.47,10.0,14.0,40.0,13.0,17.0,30.77,19.0,20.0,5.26,0.0,0.0,
+read,50,1,1,1,1,33.17,33.04,-0.39,11.0,15.0,36.36,25.0,32.0,28.0,37.0,48.0,29.73,0.0,0.0,
+read,100,1,1,1,1,65.47,65.2,-0.41,16.0,23.0,43.75,62.0,100.0,61.29,120.0,160.0,33.33,0.0,0.0,

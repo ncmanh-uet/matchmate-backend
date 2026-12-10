@@ -1,59 +1,64 @@
-# Benchmark PostgreSQL so với baseline SQLite
+# Benchmark MatchMate · Phase 1 SQLite và bản hiện tại PostgreSQL
+
+Ngày 10/12/2026 · Read, Lifecycle và Matching qua HTTP trên Kaggle CPU.
 
 ## Kết luận
 
-**Bản PostgreSQL hoàn thành đủ 3/3 lượt Lifecycle ở cả 50 và 100 người dùng ảo.** Baseline SQLite dừng trước cửa sổ đo ở cả hai mức. Trong 18 cửa sổ đo của bản PostgreSQL, Locust ghi nhận **42.937 request, 0 request lỗi** và các kiểm tra sau mỗi lượt ghi nhận **0 vi phạm tính nhất quán**.
+- **Read giữ gần nguyên thông lượng, với độ trễ cao hơn.** Ở 10, 50 và 100 người dùng ảo, chênh lệch throughput giữa hai bản dưới **0,5%**. P95 của bản PostgreSQL cao hơn **28–61%**, tương ứng tăng **4–38 ms** trong bài đo.
+- **Lifecycle cải thiện khả năng hoàn thành tải ghi đồng thời.** Ở 10 người dùng, throughput tăng **7,2%** và p95 giảm **60,77%**. Ở 50 và 100 người dùng, PostgreSQL đo đủ 60 giây và đạt **59,57** và **60,03 request thành công/giây**. SQLite dừng trước cửa sổ đo ở cả hai mức.
+- **Matching cải thiện rõ nhất ở 100 người dùng.** Throughput thành công tăng **64,63–79,37%**, p95 giảm **88,14–91,37%**. Qua sáu lượt ở mức tải này, SQLite có **196 lỗi HTTP 503 `DATABASE_BUSY`** trong cửa sổ đo, còn PostgreSQL có **0**.
 
-Ở **Lifecycle 10 người dùng**, bản mới đạt **29,83 request/s**, tăng **3,6%**, đồng thời p95 giảm **42,2%** và p99 giảm **63,0%**. Với **Read**, throughput gần như giữ nguyên, còn p95 tăng ở cả ba mức tải. Cải thiện rõ nhất nằm ở khả năng hoàn thành workload có ghi đồng thời.
+[So sánh Read và Lifecycle](read_lifecycle/comparison.csv) · [So sánh Matching](matching/comparison.csv)
 
-[Kết quả trung bình](results-averages.txt) · [Từng lượt đo](results.csv) · [Chi tiết và lần thử lại](results.json)
+## 1. Thiết kế phép đo
 
-## 1. Workload Lifecycle
+**A** là repo Phase 1 `859df1345a6d5034d2202823232f219f34f87ab4` dùng SQLite. **C** là repo `e69a21e4e1ed47dcb98243ea4a15049aeecd427c` dùng PostgreSQL 17.12. Mỗi notebook chạy A và C xen kẽ trong cùng phiên Kaggle. Read/Lifecycle và Matching chạy thành hai bài đo riêng. Hai môi trường ghi quota tương đương **4 CPU**, giới hạn RAM **30 GiB**, một Uvicorn worker và cùng máy chạy API, database và Locust.
 
-Lifecycle mô phỏng nhiều bước trong vòng đời kèo, gồm cả thao tác ghi và đọc chi tiết. Throughput bên dưới tính theo **request thành công mỗi giây**, gồm cả đọc và ghi trong workload.
+Cả hai bài có mức **10/50/100 người dùng ảo**, tốc độ tăng tải **2/5/10 người dùng/giây**, **15 giây warm-up**, **60 giây đo** và DB mới mỗi lần thử. Read/Lifecycle chạy **một cặp A/C cho mỗi cấu hình**, dùng chung môi trường Python, task Locust và seed 42. Hash dữ liệu seed khớp ở cả sáu cặp. Matching chạy **ba lượt mỗi bản cho mỗi cấu hình**, cấp token trước và tạo **24 ứng viên cố định mỗi người dùng**, trên sân riêng. Phần trăm thay đổi lấy SQLite làm mốc.
 
-- **10 người dùng.** SQLite đạt **28,79 request/s**, p95 **120 ms**, p99 **270 ms**. PostgreSQL đạt **29,83 request/s**, p95 **69,33 ms**, p99 **100 ms**. Cả hai lần đo đều ghi nhận 0 request lỗi trong cửa sổ đo của mình.
-- **50 người dùng.** SQLite dừng ở warm-up với **27 phản hồi HTTP 503**, nên không có throughput hay percentile hợp lệ để so trực tiếp. PostgreSQL hoàn thành **3/3 lượt**, trung bình **54,13 request/s**, p95 **973,33 ms**, p99 **1.200 ms**. Lượt đầu gặp một `ConnectionError` trong warm-up, được chạy lại trên DB mới rồi đo đủ thời gian.
-- **100 người dùng.** SQLite dừng lúc chuẩn bị đăng nhập, với **42/100 người dùng ảo** sẵn sàng. PostgreSQL có **100/100 người dùng** sẵn sàng ở cả ba lượt, trung bình **50,97 request/s**, p95 **2.366,67 ms**, p99 **2.666,67 ms**. Đây là bằng chứng bản mới chạy hết workload ở mức này. Baseline chưa có số đo hợp lệ để tính phần trăm tăng tốc.
+[Môi trường Read/Lifecycle](read_lifecycle/environment.json) · [Môi trường Matching](matching/environment.json) · [Chi tiết Read/Lifecycle](read_lifecycle/results.json)
 
-Từ 50 lên 100 người dùng trên PostgreSQL, throughput giảm **5,8%** và p95 tăng khoảng **2,43 lần**. Hệ thống vẫn hoàn thành tải và giữ đúng dữ liệu trong các lượt này, nhưng người dùng đã phải chờ lâu hơn rõ rệt.
+## 2. Read
 
-[Baseline Kaggle tháng 10](../docs/Architecture_Phase2/danh-gia-hieu-nang-baseline.md#3-hai-lượt-lifecycle-không-hoàn-tất) · [Kết quả từng lượt](results.csv) · [Chi tiết lỗi warm-up](results.json)
+Các số dưới đây đọc theo thứ tự **SQLite → PostgreSQL**.
 
-## 2. Workload Read
+- **10 người dùng:** throughput **6,61 → 6,64 req/s**. P95 **13 → 17 ms**, p99 **19 → 20 ms**.
+- **50 người dùng:** throughput **33,17 → 33,04 req/s**. P95 **25 → 32 ms**, p99 **37 → 48 ms**.
+- **100 người dùng:** throughput **65,47 → 65,20 req/s**. P95 **62 → 100 ms**, p99 **120 → 160 ms**.
 
-- **10 người dùng.** Throughput **6,59 → 6,55 request/s**, p95 **14 → 21 ms**, p99 **34 → 24,67 ms**.
-- **50 người dùng.** Throughput **32,91 → 32,78 request/s**, p95 **32 → 43,67 ms**, p99 **54 → 58,33 ms**.
-- **100 người dùng.** Throughput **65,25 → 64,17 request/s**, p95 **100 → 143,33 ms**, p99 **180 → 200 ms**.
+Cả hai bản hoàn tất cả ba mức tải và có 0 request lỗi trong cửa sổ đo. Kết quả cho thấy hai bản xử lý được gần như cùng số request mỗi giây với cấu hình hiện tại, trong khi các request đọc chậm hơn trên bản PostgreSQL. Bài tải có thời gian chờ giữa các thao tác, nên các mức throughput trên mô tả workload đã chạy. [Kết quả theo cấu hình](read_lifecycle/comparison.csv)
 
-Throughput Read giảm khoảng **0,4–1,7%**. P95 tăng khoảng **36–50%**, trong khi p99 chỉ cải thiện ở mức 10 người dùng. Cả hai bản hoàn thành các lượt Read và không ghi nhận request lỗi trong cửa sổ đo. Workload có thời gian chờ giữa các thao tác, nên thông lượng quan sát được phản ánh bài tải đã cấu hình.
+## 3. Lifecycle
 
-[Số liệu Read của baseline](../docs/Architecture_Phase2/danh-gia-hieu-nang-baseline.md#2-số-liệu-đã-đo-thành-công) · [Kết quả trung bình](results-averages.txt)
+Lifecycle gồm tạo kèo, tham gia, duyệt, xem chi tiết, rút và hủy. Vì có cả đọc lẫn ghi, throughput là thông lượng của toàn luồng.
 
-## 3. Vì sao có chênh lệch?
+- **10 người dùng:** SQLite đạt **28,88 req/s**, p95 **130 ms**, p99 **360 ms**. PostgreSQL đạt **30,96 req/s**, p95 **51 ms**, p99 **65 ms**. Cả hai có **0 lỗi** trong cửa sổ đo. Qua cặp này, PostgreSQL có throughput cao hơn **7,2%**, p95 thấp hơn **60,77%** và p99 thấp hơn **81,94%**.
+- **50 người dùng:** SQLite đăng nhập đủ 50 người dùng, sau đó dừng ở warm-up với **28 request lỗi**, đều được runner phân loại ngoài nhóm transport. JSON tổng hợp chưa chứa mã HTTP của 28 lỗi đó. PostgreSQL hoàn thành **3.576 request**, **59,57 req/s**, p95 **820 ms**, p99 **990 ms** và **0 lỗi**.
+- **100 người dùng:** SQLite dừng ở login với một `ReadTimeout` khi mới có **35/100** người dùng sẵn sàng. Lần thử lại cũng có một `ReadTimeout` với **33/100** người dùng sẵn sàng. PostgreSQL hoàn thành **3.600 request**, **60,03 req/s**, p95 **1.900 ms**, p99 **2.200 ms** và **0 lỗi**.
 
-### Khóa theo hàng giúp các thao tác ghi ít cản nhau hơn
+Hai mức tải cao có bằng chứng PostgreSQL chạy hết cửa sổ đo. SQLite thiếu cửa sổ đo hợp lệ, vì vậy `comparison.csv` để trống tỷ lệ tốc độ ở 50 và 100 người dùng. Tăng từ 50 lên 100 người dùng trên PostgreSQL chỉ nhích **59,57 → 60,03 req/s**, trong khi p95 tăng **820 → 1.900 ms**. Điều này phù hợp với việc workload bắt đầu chạm giới hạn của cấu hình đo.
 
-SQLite dùng `BEGIN IMMEDIATE` cho giao dịch ghi. Khi một giao dịch giữ quyền ghi, các giao dịch ghi khác trên cùng database phải chờ, kể cả khi chúng thao tác trên các kèo khác nhau. Lượt cũ ở 50 người dùng phát sinh nhiều `503` trong các thao tác tạo kèo, tham gia và duyệt, phù hợp với giả thuyết tranh chấp ghi. Log cũ chỉ ghi HTTP status nên chưa xác định nguyên nhân từng phản hồi.
+Trong toàn bộ bài Read/Lifecycle, PostgreSQL hoàn thành **6/6 lượt**, gồm **15.326 request**. SQLite hoàn thành **4/6 lượt**, gồm **8.045 request** trong các cửa sổ hợp lệ. Không có lỗi trong các cửa sổ đo hoàn tất và không thấy vi phạm bất biến dữ liệu ở các lần kiểm tra sau chạy. Tổng request của hai bản bao phủ số cửa sổ đo khác nhau. [Chi tiết từng lượt và lỗi trước đo](read_lifecycle/results.json) · [Kết quả theo cặp](read_lifecycle/comparison.csv)
 
-Trên PostgreSQL, các thao tác vòng đời khóa những hàng liên quan bằng `SELECT ... FOR UPDATE`. Ví dụ, luồng duyệt khóa kèo và người chơi liên quan. Các giao dịch trên tài nguyên khác nhau có thể tiến hành đồng thời, trong khi các thao tác trên cùng kèo hoặc người chơi vẫn phải chờ nhau để giữ đúng sức chứa và lịch. Cơ chế này giải thích hợp lý vì sao workload Lifecycle ở 50 người dùng hoàn thành được ở bản mới. Dữ liệu tải chưa tách riêng thời gian chờ khóa, nên chưa thể định lượng mức đóng góp của cơ chế này.
+## 4. Matching
 
-[Thiết kế khóa và giao dịch](../docs/Implementation/phase3-member1.md#booking-locks) · [Unit of Work](../src/common/unit_of_work.py) · [Log Lifecycle 50 người dùng của baseline](https://github.com/datdooo/matchmate-backend/blob/5b9be9fb939de41965eb1f6b290be2b60ea4d28c/docs/load/kaggle-2026-10-29/locust-lifecycle-50u.log)
+Bài đo gọi `POST /matching/requests` để ghép kèo đôi. Kịch bản `late-valid` tìm nhóm hợp lệ ở cuối thứ tự ứng viên. Kịch bản `no-solution` nhận phản hồi hợp lệ với `suggestion=null` vì ngân sách ứng viên thấp hơn phí yêu cầu. Cả **36/36 lượt** đo hoàn tất, với **3 lượt cho mỗi bản ở từng mức tải và kịch bản**.
 
-### Đường đọc và tải cao có chi phí khác
+- **10 người dùng:** throughput thay đổi dưới **1,1%**. P95 giảm khoảng **22%** ở cả hai kịch bản, còn p99 tăng **11–17%**. Không có request lỗi.
+- **50 người dùng:** throughput tăng **2,88–3,86%**. P95 giảm **221,38 → 33,37 ms** ở `late-valid` và **153,48 → 30,01 ms** ở `no-solution`. P99 giảm khoảng **95%** ở cả hai kịch bản. Không có request lỗi.
+- **100 người dùng, `late-valid`:** throughput thành công tăng **33,60 → 55,32 req/s** (**+64,63%**). P95 giảm **3.711,70 → 440,12 ms** (**−88,14%**), p99 giảm **5.914,19 → 528,86 ms**. SQLite có **80/6.128 request lỗi** (**1,31%**).
+- **100 người dùng, `no-solution`:** throughput thành công tăng **31,79 → 57,03 req/s** (**+79,37%**). P95 giảm **4.133,81 → 356,75 ms** (**−91,37%**), p99 giảm **6.062,64 → 422,08 ms**. SQLite có **116/5.839 request lỗi** (**1,99%**).
 
-Ở workload Read, khóa theo hàng cho thao tác ghi ít có cơ hội tạo lợi ích. Bản PostgreSQL chạy qua tiến trình DB riêng, lấy connection qua pool có pre-ping và dùng giao dịch đọc `REPEATABLE READ, READ ONLY` trong Unit of Work. Các bước này có thể cộng thêm chi phí so với SQLite nhúng trong tiến trình. P95 tăng phù hợp với khả năng đó, nhưng kết quả hiện có chưa tách thời gian lấy kết nối, thực thi truy vấn và chờ xử lý ở API.
+Cả 196 lỗi SQLite trong cửa sổ đo đều là **`HTTP_503:DATABASE_BUSY`**. Có thêm **72 lỗi cùng mã** trong warm-up ở 100 người dùng. PostgreSQL có **0 lỗi** trong cả warm-up lẫn **34.389 request** đo được. Không phát hiện user nào có nhiều yêu cầu `ACTIVE` hoặc ứng viên nào thiếu hay trùng yêu cầu sau các lượt đo.
 
-Ở Lifecycle 100 người dùng, API một worker, pool PostgreSQL tối đa 5 kết nối mỗi worker và PostgreSQL lẫn Locust cùng chia sẻ 4 CPU. Các giới hạn này, cùng việc tranh chấp khóa trên cùng tài nguyên, đều có thể góp phần vào độ trễ cao. Báo cáo môi trường ghi cấu hình và cấu hình pool có trong code, còn dữ liệu benchmark chưa đủ để chỉ ra nút thắt chính. Lượt SQLite 100 người dùng dừng ở bước đăng nhập với lỗi transport, vì vậy việc bản mới hoàn thành ở mức này có thể còn liên quan đến runner và bootstrap, ngoài cơ chế khóa DB.
+Ở 100 người dùng, sự cải thiện xuất hiện trong cả ba lượt. Với `late-valid`, throughput từng lượt của SQLite nằm trong **32,77–34,13 req/s**, còn PostgreSQL trong **53,52–56,22 req/s**. Với `no-solution`, hai khoảng tương ứng là **31,60–32,05** và **56,72–57,45 req/s**. [CSV Matching](matching/comparison.csv) · [Chi tiết lỗi, biến động và bất biến từng lượt](matching/results.json)
 
-[Cấu hình PostgreSQL và pool](../src/common/database.py) · [Unit of Work](../src/common/unit_of_work.py) · [Môi trường chạy](environment.json) · [Log Lifecycle 100 người dùng của baseline](https://github.com/datdooo/matchmate-backend/blob/5b9be9fb939de41965eb1f6b290be2b60ea4d28c/docs/load/kaggle-2026-10-29/locust-lifecycle-100u.log)
+## 5. Giải thích nguyên nhân và giới hạn kết luận
 
-## 4. Điều kiện và giới hạn so sánh
+**Tranh chấp ghi giải thích một phần mức chênh tải cao.** SQLite mở giao dịch ghi bằng `BEGIN IMMEDIATE`, nên các thao tác ghi trên những kèo, sân hoặc người dùng khác nhau vẫn phải chia sẻ quyền ghi của cùng DB. PostgreSQL khóa các hàng theo tài nguyên nghiệp vụ, cho phép các thao tác trên tài nguyên khác nhau tiến hành đồng thời. Việc lỗi Matching trên SQLite đều có mã `DATABASE_BUSY` phù hợp với cơ chế này. Lỗi Lifecycle 100 người dùng xảy ra ở bước login, nên lượt đó chưa kiểm chứng khả năng chịu tải của giao dịch đặt kèo ở 100 người dùng. [Unit of Work](../src/common/unit_of_work.py) · [Thiết kế khóa PostgreSQL](../docs/Implementation/phase3-member1.md#booking-locks)
 
-- **SQLite gốc** đo ngày 29/10/2026 trên commit `859df1345a6d5034d2202823232f219f34f87ab4`, Python 3.13.15. Baseline có một lượt cho mỗi cấu hình.
-- **PostgreSQL 17.12** đo trong phiên Kaggle bắt đầu ngày 07/12/2026, trên commit `2e52964977a73cf666352123b0494df3a946a3de`, Python 3.13.18. Có 3 lượt cho mỗi cấu hình. Số liệu p95/p99 của bản mới là trung bình các percentile từng lượt.
-- Cả hai dùng Kaggle CPU với quota tương đương 4 CPU, giới hạn RAM 30 GiB, một Uvicorn worker, warm-up 15 giây và đo 60 giây. Hai đợt đo dùng commit ứng dụng, phiên bản Python và runner khác nhau, ở hai phiên Kaggle khác nhau.
+**Matching cũng đổi chi phí chọn nhóm.** Hàm first-valid trên bản mới có thể loại ứng viên hoặc nhóm con không hợp lệ sớm rồi giữ nguyên phép kiểm nhóm đầy đủ. Điều này phù hợp với hai kịch bản nhóm hợp lệ xuất hiện muộn và không có lời giải. Bài HTTP đo cả truy vấn, transaction và thuật toán, nên không tách được số phần trăm cải thiện riêng của từng thành phần. Mỗi người dùng có sân riêng với 24 ứng viên. Kết quả mô tả yêu cầu chạy đồng thời trên các tập ứng viên độc lập. [Hàm chọn nhóm](../src/modules/matching/rules.py) · [Môi trường và cấu hình Matching](matching/environment.json)
 
-Kết quả vì vậy xác nhận **bản tích hợp hiện tại hoàn thành workload Lifecycle 50 và 100 người dùng trong điều kiện đã đo**. Để tách riêng tác động của hệ quản trị DB, cần chạy SQLite sau refactor và PostgreSQL trên cùng revision, cùng runner và cùng phiên Kaggle.
+**Đường đọc có chi phí khác.** PostgreSQL là tiến trình DB riêng và đường đọc đi qua pool kết nối cùng transaction đọc. Điều đó có thể góp phần vào chênh lệch latency so với SQLite nhúng. Bài đo chưa có số liệu tách riêng chi phí pool, truy vấn, CPU và I/O để xác định mức đóng góp. [Kết nối DB](../src/common/database.py) · [Unit of Work](../src/common/unit_of_work.py)
 
-[Run summary gốc của SQLite](https://github.com/datdooo/matchmate-backend/blob/5b9be9fb939de41965eb1f6b290be2b60ea4d28c/docs/load/kaggle-2026-10-29/run-summary.json) · [Môi trường đo PostgreSQL](environment.json) · [Kế hoạch benchmark A/B/C](../docs/Architecture_Phase2/ke-hoach-trien-khai.md#shared-benchmark-after-implementation)
+Các kết quả trên là so sánh **toàn bộ bản Phase 1 với toàn bộ bản hiện tại**. Read/Lifecycle chỉ có một cặp mỗi cấu hình nên chưa đo được mức dao động giữa các lượt. Matching có ba lượt mỗi cấu hình. Các p95 và p99 Matching trong báo cáo là trung bình percentile từng lượt và có tính thời gian của request lỗi. Chỉ số hoàn thành và lỗi được đọc theo đúng cửa sổ đo. [Kết quả gốc Read/Lifecycle](read_lifecycle/results.json) · [Kết quả gốc Matching](matching/results.json)

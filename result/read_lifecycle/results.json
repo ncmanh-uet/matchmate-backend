@@ -1,0 +1,1209 @@
+[
+  {
+    "variant": "phase1-sqlite",
+    "profile": "read",
+    "virtual_users": 10,
+    "spawn_rate": 2,
+    "base_time": "2026-12-10T03:39:30+00:00",
+    "dataset_sha256": "109abe5eec5f52bfd2b4411b17e6e7648967054ecbc75e11d436d6b8c4dbf9e7",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 10,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "395",
+      "Failure Count": "0",
+      "Median Response Time": "10",
+      "Average Response Time": "10.604969048102857",
+      "Min Response Time": "7.007864000001973",
+      "Max Response Time": "73.8852519999682",
+      "Average Content Size": "1445.8050632911393",
+      "Requests/s": "6.608166543131418",
+      "Failures/s": "0.0",
+      "50%": "10",
+      "66%": "11",
+      "75%": "11",
+      "80%": "11",
+      "90%": "12",
+      "95%": "13",
+      "98%": "17",
+      "99%": "19",
+      "99.9%": "74",
+      "99.99%": "74",
+      "100%": "74"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "phase1-sqlite",
+        "profile": "read",
+        "virtual_users": 10,
+        "spawn_rate": 2,
+        "base_time": "2026-12-10T03:39:30+00:00",
+        "dataset_sha256": "109abe5eec5f52bfd2b4411b17e6e7648967054ecbc75e11d436d6b8c4dbf9e7",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 10,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "395",
+          "Failure Count": "0",
+          "Median Response Time": "10",
+          "Average Response Time": "10.604969048102857",
+          "Min Response Time": "7.007864000001973",
+          "Max Response Time": "73.8852519999682",
+          "Average Content Size": "1445.8050632911393",
+          "Requests/s": "6.608166543131418",
+          "Failures/s": "0.0",
+          "50%": "10",
+          "66%": "11",
+          "75%": "11",
+          "80%": "11",
+          "90%": "12",
+          "95%": "13",
+          "98%": "17",
+          "99%": "19",
+          "99.9%": "74",
+          "99.99%": "74",
+          "100%": "74"
+        }
+      }
+    ],
+    "pair_position": 1
+  },
+  {
+    "variant": "current-postgres",
+    "profile": "read",
+    "virtual_users": 10,
+    "spawn_rate": 2,
+    "base_time": "2026-12-10T03:39:30+00:00",
+    "dataset_sha256": "109abe5eec5f52bfd2b4411b17e6e7648967054ecbc75e11d436d6b8c4dbf9e7",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 10,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "398",
+      "Failure Count": "0",
+      "Median Response Time": "14",
+      "Average Response Time": "13.730269540203105",
+      "Min Response Time": "10.252798000010444",
+      "Max Response Time": "78.88639399993735",
+      "Average Content Size": "1450.8467336683418",
+      "Requests/s": "6.639266371627843",
+      "Failures/s": "0.0",
+      "50%": "14",
+      "66%": "14",
+      "75%": "14",
+      "80%": "14",
+      "90%": "15",
+      "95%": "17",
+      "98%": "18",
+      "99%": "20",
+      "99.9%": "79",
+      "99.99%": "79",
+      "100%": "79"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "current-postgres",
+        "profile": "read",
+        "virtual_users": 10,
+        "spawn_rate": 2,
+        "base_time": "2026-12-10T03:39:30+00:00",
+        "dataset_sha256": "109abe5eec5f52bfd2b4411b17e6e7648967054ecbc75e11d436d6b8c4dbf9e7",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 10,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "398",
+          "Failure Count": "0",
+          "Median Response Time": "14",
+          "Average Response Time": "13.730269540203105",
+          "Min Response Time": "10.252798000010444",
+          "Max Response Time": "78.88639399993735",
+          "Average Content Size": "1450.8467336683418",
+          "Requests/s": "6.639266371627843",
+          "Failures/s": "0.0",
+          "50%": "14",
+          "66%": "14",
+          "75%": "14",
+          "80%": "14",
+          "90%": "15",
+          "95%": "17",
+          "98%": "18",
+          "99%": "20",
+          "99.9%": "79",
+          "99.99%": "79",
+          "100%": "79"
+        }
+      }
+    ],
+    "pair_position": 2
+  },
+  {
+    "variant": "current-postgres",
+    "profile": "read",
+    "virtual_users": 50,
+    "spawn_rate": 5,
+    "base_time": "2026-12-10T03:42:17+00:00",
+    "dataset_sha256": "658b6473d4f77e97beace7ca8576b28fed1debee9d98ae3d407ca41f9f9e9cb0",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 50,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "1981",
+      "Failure Count": "0",
+      "Median Response Time": "15",
+      "Average Response Time": "17.936456447755774",
+      "Min Response Time": "9.40489599997818",
+      "Max Response Time": "97.61022500003946",
+      "Average Content Size": "1412.3811206461382",
+      "Requests/s": "33.03629810492237",
+      "Failures/s": "0.0",
+      "50%": "15",
+      "66%": "18",
+      "75%": "20",
+      "80%": "21",
+      "90%": "27",
+      "95%": "32",
+      "98%": "42",
+      "99%": "48",
+      "99.9%": "96",
+      "99.99%": "98",
+      "100%": "98"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "current-postgres",
+        "profile": "read",
+        "virtual_users": 50,
+        "spawn_rate": 5,
+        "base_time": "2026-12-10T03:42:17+00:00",
+        "dataset_sha256": "658b6473d4f77e97beace7ca8576b28fed1debee9d98ae3d407ca41f9f9e9cb0",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 50,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "1981",
+          "Failure Count": "0",
+          "Median Response Time": "15",
+          "Average Response Time": "17.936456447755774",
+          "Min Response Time": "9.40489599997818",
+          "Max Response Time": "97.61022500003946",
+          "Average Content Size": "1412.3811206461382",
+          "Requests/s": "33.03629810492237",
+          "Failures/s": "0.0",
+          "50%": "15",
+          "66%": "18",
+          "75%": "20",
+          "80%": "21",
+          "90%": "27",
+          "95%": "32",
+          "98%": "42",
+          "99%": "48",
+          "99.9%": "96",
+          "99.99%": "98",
+          "100%": "98"
+        }
+      }
+    ],
+    "pair_position": 1
+  },
+  {
+    "variant": "phase1-sqlite",
+    "profile": "read",
+    "virtual_users": 50,
+    "spawn_rate": 5,
+    "base_time": "2026-12-10T03:42:17+00:00",
+    "dataset_sha256": "658b6473d4f77e97beace7ca8576b28fed1debee9d98ae3d407ca41f9f9e9cb0",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 50,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "1991",
+      "Failure Count": "0",
+      "Median Response Time": "11",
+      "Average Response Time": "13.13563928528378",
+      "Min Response Time": "6.483716000047934",
+      "Max Response Time": "84.10374100003537",
+      "Average Content Size": "1431.9809141135108",
+      "Requests/s": "33.166623253310085",
+      "Failures/s": "0.0",
+      "50%": "11",
+      "66%": "13",
+      "75%": "15",
+      "80%": "17",
+      "90%": "20",
+      "95%": "25",
+      "98%": "32",
+      "99%": "37",
+      "99.9%": "57",
+      "99.99%": "84",
+      "100%": "84"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "phase1-sqlite",
+        "profile": "read",
+        "virtual_users": 50,
+        "spawn_rate": 5,
+        "base_time": "2026-12-10T03:42:17+00:00",
+        "dataset_sha256": "658b6473d4f77e97beace7ca8576b28fed1debee9d98ae3d407ca41f9f9e9cb0",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 50,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "1991",
+          "Failure Count": "0",
+          "Median Response Time": "11",
+          "Average Response Time": "13.13563928528378",
+          "Min Response Time": "6.483716000047934",
+          "Max Response Time": "84.10374100003537",
+          "Average Content Size": "1431.9809141135108",
+          "Requests/s": "33.166623253310085",
+          "Failures/s": "0.0",
+          "50%": "11",
+          "66%": "13",
+          "75%": "15",
+          "80%": "17",
+          "90%": "20",
+          "95%": "25",
+          "98%": "32",
+          "99%": "37",
+          "99.9%": "57",
+          "99.99%": "84",
+          "100%": "84"
+        }
+      }
+    ],
+    "pair_position": 2
+  },
+  {
+    "variant": "phase1-sqlite",
+    "profile": "read",
+    "virtual_users": 100,
+    "spawn_rate": 10,
+    "base_time": "2026-12-10T03:45:14+00:00",
+    "dataset_sha256": "98ef5091559df4e781ce43a7a0ce7d342828c224a8c318435f864084b69bfa78",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 100,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "3928",
+      "Failure Count": "0",
+      "Median Response Time": "16",
+      "Average Response Time": "22.770276979633298",
+      "Min Response Time": "6.233577000102741",
+      "Max Response Time": "199.5378610000671",
+      "Average Content Size": "1420.560081466395",
+      "Requests/s": "65.47009550674271",
+      "Failures/s": "0.0",
+      "50%": "16",
+      "66%": "21",
+      "75%": "26",
+      "80%": "30",
+      "90%": "44",
+      "95%": "62",
+      "98%": "99",
+      "99%": "120",
+      "99.9%": "190",
+      "99.99%": "200",
+      "100%": "200"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "phase1-sqlite",
+        "profile": "read",
+        "virtual_users": 100,
+        "spawn_rate": 10,
+        "base_time": "2026-12-10T03:45:14+00:00",
+        "dataset_sha256": "98ef5091559df4e781ce43a7a0ce7d342828c224a8c318435f864084b69bfa78",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 100,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "3928",
+          "Failure Count": "0",
+          "Median Response Time": "16",
+          "Average Response Time": "22.770276979633298",
+          "Min Response Time": "6.233577000102741",
+          "Max Response Time": "199.5378610000671",
+          "Average Content Size": "1420.560081466395",
+          "Requests/s": "65.47009550674271",
+          "Failures/s": "0.0",
+          "50%": "16",
+          "66%": "21",
+          "75%": "26",
+          "80%": "30",
+          "90%": "44",
+          "95%": "62",
+          "98%": "99",
+          "99%": "120",
+          "99.9%": "190",
+          "99.99%": "200",
+          "100%": "200"
+        }
+      }
+    ],
+    "pair_position": 1
+  },
+  {
+    "variant": "current-postgres",
+    "profile": "read",
+    "virtual_users": 100,
+    "spawn_rate": 10,
+    "base_time": "2026-12-10T03:45:14+00:00",
+    "dataset_sha256": "98ef5091559df4e781ce43a7a0ce7d342828c224a8c318435f864084b69bfa78",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 100,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "3914",
+      "Failure Count": "0",
+      "Median Response Time": "23",
+      "Average Response Time": "34.812902268266896",
+      "Min Response Time": "8.501460999923438",
+      "Max Response Time": "226.26464400013901",
+      "Average Content Size": "1419.4253960143076",
+      "Requests/s": "65.20348217967205",
+      "Failures/s": "0.0",
+      "50%": "23",
+      "66%": "32",
+      "75%": "41",
+      "80%": "48",
+      "90%": "74",
+      "95%": "100",
+      "98%": "140",
+      "99%": "160",
+      "99.9%": "210",
+      "99.99%": "230",
+      "100%": "230"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "current-postgres",
+        "profile": "read",
+        "virtual_users": 100,
+        "spawn_rate": 10,
+        "base_time": "2026-12-10T03:45:14+00:00",
+        "dataset_sha256": "98ef5091559df4e781ce43a7a0ce7d342828c224a8c318435f864084b69bfa78",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 100,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "3914",
+          "Failure Count": "0",
+          "Median Response Time": "23",
+          "Average Response Time": "34.812902268266896",
+          "Min Response Time": "8.501460999923438",
+          "Max Response Time": "226.26464400013901",
+          "Average Content Size": "1419.4253960143076",
+          "Requests/s": "65.20348217967205",
+          "Failures/s": "0.0",
+          "50%": "23",
+          "66%": "32",
+          "75%": "41",
+          "80%": "48",
+          "90%": "74",
+          "95%": "100",
+          "98%": "140",
+          "99%": "160",
+          "99.9%": "210",
+          "99.99%": "230",
+          "100%": "230"
+        }
+      }
+    ],
+    "pair_position": 2
+  },
+  {
+    "variant": "current-postgres",
+    "profile": "lifecycle",
+    "virtual_users": 10,
+    "spawn_rate": 2,
+    "base_time": "2026-12-10T03:48:11+00:00",
+    "dataset_sha256": "46af0e8270110111ff3b686ace3a5445d10a44bb7662cab6af54bca65ecc158d",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 10,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "1857",
+      "Failure Count": "0",
+      "Median Response Time": "22",
+      "Average Response Time": "25.99473083629346",
+      "Min Response Time": "8.959092000168312",
+      "Max Response Time": "109.56625399990116",
+      "Average Content Size": "1105.9256865912762",
+      "Requests/s": "30.959884448353",
+      "Failures/s": "0.0",
+      "50%": "22",
+      "66%": "28",
+      "75%": "31",
+      "80%": "32",
+      "90%": "42",
+      "95%": "51",
+      "98%": "60",
+      "99%": "65",
+      "99.9%": "110",
+      "99.99%": "110",
+      "100%": "110"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "current-postgres",
+        "profile": "lifecycle",
+        "virtual_users": 10,
+        "spawn_rate": 2,
+        "base_time": "2026-12-10T03:48:11+00:00",
+        "dataset_sha256": "46af0e8270110111ff3b686ace3a5445d10a44bb7662cab6af54bca65ecc158d",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 10,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "1857",
+          "Failure Count": "0",
+          "Median Response Time": "22",
+          "Average Response Time": "25.99473083629346",
+          "Min Response Time": "8.959092000168312",
+          "Max Response Time": "109.56625399990116",
+          "Average Content Size": "1105.9256865912762",
+          "Requests/s": "30.959884448353",
+          "Failures/s": "0.0",
+          "50%": "22",
+          "66%": "28",
+          "75%": "31",
+          "80%": "32",
+          "90%": "42",
+          "95%": "51",
+          "98%": "60",
+          "99%": "65",
+          "99.9%": "110",
+          "99.99%": "110",
+          "100%": "110"
+        }
+      }
+    ],
+    "pair_position": 1
+  },
+  {
+    "variant": "phase1-sqlite",
+    "profile": "lifecycle",
+    "virtual_users": 10,
+    "spawn_rate": 2,
+    "base_time": "2026-12-10T03:48:11+00:00",
+    "dataset_sha256": "46af0e8270110111ff3b686ace3a5445d10a44bb7662cab6af54bca65ecc158d",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 10,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "1731",
+      "Failure Count": "0",
+      "Median Response Time": "25",
+      "Average Response Time": "39.82402706123343",
+      "Min Response Time": "7.107962999953088",
+      "Max Response Time": "760.033008000164",
+      "Average Content Size": "1108.583477758521",
+      "Requests/s": "28.881821181611322",
+      "Failures/s": "0.0",
+      "50%": "25",
+      "66%": "28",
+      "75%": "38",
+      "80%": "45",
+      "90%": "65",
+      "95%": "130",
+      "98%": "210",
+      "99%": "360",
+      "99.9%": "760",
+      "99.99%": "760",
+      "100%": "760"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "phase1-sqlite",
+        "profile": "lifecycle",
+        "virtual_users": 10,
+        "spawn_rate": 2,
+        "base_time": "2026-12-10T03:48:11+00:00",
+        "dataset_sha256": "46af0e8270110111ff3b686ace3a5445d10a44bb7662cab6af54bca65ecc158d",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 10,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "1731",
+          "Failure Count": "0",
+          "Median Response Time": "25",
+          "Average Response Time": "39.82402706123343",
+          "Min Response Time": "7.107962999953088",
+          "Max Response Time": "760.033008000164",
+          "Average Content Size": "1108.583477758521",
+          "Requests/s": "28.881821181611322",
+          "Failures/s": "0.0",
+          "50%": "25",
+          "66%": "28",
+          "75%": "38",
+          "80%": "45",
+          "90%": "65",
+          "95%": "130",
+          "98%": "210",
+          "99%": "360",
+          "99.9%": "760",
+          "99.99%": "760",
+          "100%": "760"
+        }
+      }
+    ],
+    "pair_position": 2
+  },
+  {
+    "variant": "phase1-sqlite",
+    "profile": "lifecycle",
+    "virtual_users": 50,
+    "spawn_rate": 5,
+    "base_time": "2026-12-10T03:50:58+00:00",
+    "dataset_sha256": "beb214cdf671456a5a1e3b21e1e4a4285a2a7ace36c8e8ab20bcef22d01efdfc",
+    "locust_exit_code": 1,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": false,
+    "logged_in_users": 50,
+    "warmup_seconds": 15,
+    "measurement_seconds": 0,
+    "errors": {},
+    "diagnostics": {
+      "phase": "warm-up",
+      "failures_by_phase": {
+        "warm-up": {
+          "total": 28
+        }
+      },
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "phase1-sqlite",
+        "profile": "lifecycle",
+        "virtual_users": 50,
+        "spawn_rate": 5,
+        "base_time": "2026-12-10T03:50:58+00:00",
+        "dataset_sha256": "beb214cdf671456a5a1e3b21e1e4a4285a2a7ace36c8e8ab20bcef22d01efdfc",
+        "locust_exit_code": 1,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": false,
+        "logged_in_users": 50,
+        "warmup_seconds": 15,
+        "measurement_seconds": 0,
+        "errors": {},
+        "diagnostics": {
+          "phase": "warm-up",
+          "failures_by_phase": {
+            "warm-up": {
+              "total": 28
+            }
+          },
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        }
+      }
+    ],
+    "pair_position": 1
+  },
+  {
+    "variant": "current-postgres",
+    "profile": "lifecycle",
+    "virtual_users": 50,
+    "spawn_rate": 5,
+    "base_time": "2026-12-10T03:50:58+00:00",
+    "dataset_sha256": "beb214cdf671456a5a1e3b21e1e4a4285a2a7ace36c8e8ab20bcef22d01efdfc",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 50,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "3576",
+      "Failure Count": "0",
+      "Median Response Time": "530",
+      "Average Response Time": "534.926292465045",
+      "Min Response Time": "64.04445899988787",
+      "Max Response Time": "1408.9983310000207",
+      "Average Content Size": "1104.009787472036",
+      "Requests/s": "59.56512435921448",
+      "Failures/s": "0.0",
+      "50%": "530",
+      "66%": "570",
+      "75%": "600",
+      "80%": "630",
+      "90%": "740",
+      "95%": "820",
+      "98%": "930",
+      "99%": "990",
+      "99.9%": "1200",
+      "99.99%": "1400",
+      "100%": "1400"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "current-postgres",
+        "profile": "lifecycle",
+        "virtual_users": 50,
+        "spawn_rate": 5,
+        "base_time": "2026-12-10T03:50:58+00:00",
+        "dataset_sha256": "beb214cdf671456a5a1e3b21e1e4a4285a2a7ace36c8e8ab20bcef22d01efdfc",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 50,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "3576",
+          "Failure Count": "0",
+          "Median Response Time": "530",
+          "Average Response Time": "534.926292465045",
+          "Min Response Time": "64.04445899988787",
+          "Max Response Time": "1408.9983310000207",
+          "Average Content Size": "1104.009787472036",
+          "Requests/s": "59.56512435921448",
+          "Failures/s": "0.0",
+          "50%": "530",
+          "66%": "570",
+          "75%": "600",
+          "80%": "630",
+          "90%": "740",
+          "95%": "820",
+          "98%": "930",
+          "99%": "990",
+          "99.9%": "1200",
+          "99.99%": "1400",
+          "100%": "1400"
+        }
+      }
+    ],
+    "pair_position": 2
+  },
+  {
+    "variant": "current-postgres",
+    "profile": "lifecycle",
+    "virtual_users": 100,
+    "spawn_rate": 10,
+    "base_time": "2026-12-10T03:52:55+00:00",
+    "dataset_sha256": "2117047b7b38a24ca518bcd5747733a903b3f83953b72a72beacc68339fcd2ee",
+    "locust_exit_code": 0,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": true,
+    "logged_in_users": 100,
+    "warmup_seconds": 15,
+    "measurement_seconds": 60,
+    "errors": {},
+    "diagnostics": {
+      "phase": "complete",
+      "failures_by_phase": {},
+      "transport_error_types": {},
+      "runner_exceptions": 0
+    },
+    "aggregate": {
+      "Type": "",
+      "Name": "Aggregated",
+      "Request Count": "3600",
+      "Failure Count": "0",
+      "Median Response Time": "1400",
+      "Average Response Time": "1362.5312122922196",
+      "Min Response Time": "248.12867600007849",
+      "Max Response Time": "2730.57447899987",
+      "Average Content Size": "1112.7433333333333",
+      "Requests/s": "60.02575906853122",
+      "Failures/s": "0.0",
+      "50%": "1400",
+      "66%": "1500",
+      "75%": "1600",
+      "80%": "1600",
+      "90%": "1800",
+      "95%": "1900",
+      "98%": "2000",
+      "99%": "2200",
+      "99.9%": "2600",
+      "99.99%": "2700",
+      "100%": "2700"
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "current-postgres",
+        "profile": "lifecycle",
+        "virtual_users": 100,
+        "spawn_rate": 10,
+        "base_time": "2026-12-10T03:52:55+00:00",
+        "dataset_sha256": "2117047b7b38a24ca518bcd5747733a903b3f83953b72a72beacc68339fcd2ee",
+        "locust_exit_code": 0,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": true,
+        "logged_in_users": 100,
+        "warmup_seconds": 15,
+        "measurement_seconds": 60,
+        "errors": {},
+        "diagnostics": {
+          "phase": "complete",
+          "failures_by_phase": {},
+          "transport_error_types": {},
+          "runner_exceptions": 0
+        },
+        "aggregate": {
+          "Type": "",
+          "Name": "Aggregated",
+          "Request Count": "3600",
+          "Failure Count": "0",
+          "Median Response Time": "1400",
+          "Average Response Time": "1362.5312122922196",
+          "Min Response Time": "248.12867600007849",
+          "Max Response Time": "2730.57447899987",
+          "Average Content Size": "1112.7433333333333",
+          "Requests/s": "60.02575906853122",
+          "Failures/s": "0.0",
+          "50%": "1400",
+          "66%": "1500",
+          "75%": "1600",
+          "80%": "1600",
+          "90%": "1800",
+          "95%": "1900",
+          "98%": "2000",
+          "99%": "2200",
+          "99.9%": "2600",
+          "99.99%": "2700",
+          "100%": "2700"
+        }
+      }
+    ],
+    "pair_position": 1
+  },
+  {
+    "variant": "phase1-sqlite",
+    "profile": "lifecycle",
+    "virtual_users": 100,
+    "spawn_rate": 10,
+    "base_time": "2026-12-10T03:52:55+00:00",
+    "dataset_sha256": "2117047b7b38a24ca518bcd5747733a903b3f83953b72a72beacc68339fcd2ee",
+    "locust_exit_code": 1,
+    "invariants": {
+      "over_capacity": 0,
+      "accepted_overlap": 0,
+      "active_in_cancelled": 0,
+      "open_without_host": 0
+    },
+    "measurement_complete": false,
+    "logged_in_users": 33,
+    "warmup_seconds": 15,
+    "measurement_seconds": 0,
+    "errors": {},
+    "diagnostics": {
+      "phase": "login",
+      "failures_by_phase": {
+        "login": {
+          "total": 1,
+          "transport": 1
+        }
+      },
+      "transport_error_types": {
+        "ReadTimeout": 1
+      },
+      "runner_exceptions": 0
+    },
+    "repetition": 1,
+    "attempts": [
+      {
+        "variant": "phase1-sqlite",
+        "profile": "lifecycle",
+        "virtual_users": 100,
+        "spawn_rate": 10,
+        "base_time": "2026-12-10T03:52:55+00:00",
+        "dataset_sha256": "2117047b7b38a24ca518bcd5747733a903b3f83953b72a72beacc68339fcd2ee",
+        "locust_exit_code": 1,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": false,
+        "logged_in_users": 35,
+        "warmup_seconds": 15,
+        "measurement_seconds": 0,
+        "errors": {},
+        "diagnostics": {
+          "phase": "login",
+          "failures_by_phase": {
+            "login": {
+              "total": 1,
+              "transport": 1
+            }
+          },
+          "transport_error_types": {
+            "ReadTimeout": 1
+          },
+          "runner_exceptions": 0
+        }
+      },
+      {
+        "variant": "phase1-sqlite",
+        "profile": "lifecycle",
+        "virtual_users": 100,
+        "spawn_rate": 10,
+        "base_time": "2026-12-10T03:52:55+00:00",
+        "dataset_sha256": "2117047b7b38a24ca518bcd5747733a903b3f83953b72a72beacc68339fcd2ee",
+        "locust_exit_code": 1,
+        "invariants": {
+          "over_capacity": 0,
+          "accepted_overlap": 0,
+          "active_in_cancelled": 0,
+          "open_without_host": 0
+        },
+        "measurement_complete": false,
+        "logged_in_users": 33,
+        "warmup_seconds": 15,
+        "measurement_seconds": 0,
+        "errors": {},
+        "diagnostics": {
+          "phase": "login",
+          "failures_by_phase": {
+            "login": {
+              "total": 1,
+              "transport": 1
+            }
+          },
+          "transport_error_types": {
+            "ReadTimeout": 1
+          },
+          "runner_exceptions": 0
+        }
+      }
+    ],
+    "pair_position": 2
+  }
+]

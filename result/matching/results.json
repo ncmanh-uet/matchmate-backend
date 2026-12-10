@@ -1,0 +1,710 @@
+[
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 10,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 390,
+    "failed": 0,
+    "success_rps": 6.5,
+    "p50_ms": 32.16373999998723,
+    "p95_ms": 39.772626999990734,
+    "p99_ms": 47.59262700002864,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 10,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 392,
+    "failed": 0,
+    "success_rps": 6.533333333333333,
+    "p50_ms": 25.41260200001716,
+    "p95_ms": 34.88148500002808,
+    "p99_ms": 72.32036199997083,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 10,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 394,
+    "failed": 0,
+    "success_rps": 6.566666666666666,
+    "p50_ms": 24.774588000013864,
+    "p95_ms": 29.702339999971628,
+    "p99_ms": 44.56568399996286,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 10,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 390,
+    "failed": 0,
+    "success_rps": 6.5,
+    "p50_ms": 32.91721099992628,
+    "p95_ms": 40.57072899990999,
+    "p99_ms": 44.92343300000812,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 10,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 390,
+    "failed": 0,
+    "success_rps": 6.5,
+    "p50_ms": 32.923068000059175,
+    "p95_ms": 40.67875499993079,
+    "p99_ms": 45.288575000085984,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 10,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 394,
+    "failed": 0,
+    "success_rps": 6.566666666666666,
+    "p50_ms": 24.430434000009882,
+    "p95_ms": 29.54554600000847,
+    "p99_ms": 36.576794000097834,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 50,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 1877,
+    "failed": 0,
+    "success_rps": 31.283333333333335,
+    "p50_ms": 47.194547000003695,
+    "p95_ms": 266.00199500001054,
+    "p99_ms": 1283.5025879999193,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 50,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 1969,
+    "failed": 0,
+    "success_rps": 32.81666666666667,
+    "p50_ms": 24.81526200006101,
+    "p95_ms": 32.81691300003331,
+    "p99_ms": 39.864792000003035,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 50,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 1968,
+    "failed": 0,
+    "success_rps": 32.8,
+    "p50_ms": 23.472165000043788,
+    "p95_ms": 31.347104999895237,
+    "p99_ms": 37.79846500003714,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 50,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 1897,
+    "failed": 0,
+    "success_rps": 31.616666666666667,
+    "p50_ms": 42.99175500000274,
+    "p95_ms": 222.14712599998165,
+    "p99_ms": 675.8466770002087,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 50,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 1907,
+    "failed": 0,
+    "success_rps": 31.783333333333335,
+    "p50_ms": 38.53735100005906,
+    "p95_ms": 175.99739000002046,
+    "p99_ms": 771.3122630000271,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 50,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 1963,
+    "failed": 0,
+    "success_rps": 32.71666666666667,
+    "p50_ms": 23.883556000100725,
+    "p95_ms": 35.94748199998321,
+    "p99_ms": 49.314851000190174,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 100,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 1997,
+    "failed": 31,
+    "success_rps": 32.766666666666666,
+    "p50_ms": 1139.7609000000557,
+    "p95_ms": 3822.0416900001055,
+    "p99_ms": 5994.085499999983,
+    "errors": {
+      "HTTP_503:DATABASE_BUSY": 31
+    },
+    "warmup_errors": {
+      "HTTP_503:DATABASE_BUSY": 4
+    },
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 100,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 3211,
+    "failed": 0,
+    "success_rps": 53.516666666666666,
+    "p50_ms": 361.40730700003587,
+    "p95_ms": 533.5853819999556,
+    "p99_ms": 638.7812929999654,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 100,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 3373,
+    "failed": 0,
+    "success_rps": 56.21666666666667,
+    "p50_ms": 267.67364900001667,
+    "p95_ms": 392.6293290001013,
+    "p99_ms": 479.4929059999049,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 100,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 2067,
+    "failed": 19,
+    "success_rps": 34.13333333333333,
+    "p50_ms": 1046.8076310000924,
+    "p95_ms": 3673.2308400000875,
+    "p99_ms": 5826.022266000109,
+    "errors": {
+      "HTTP_503:DATABASE_BUSY": 19
+    },
+    "warmup_errors": {
+      "HTTP_503:DATABASE_BUSY": 13
+    },
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "late-valid",
+    "users": 100,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 2064,
+    "failed": 30,
+    "success_rps": 33.9,
+    "p50_ms": 1052.473602999953,
+    "p95_ms": 3639.832290999948,
+    "p99_ms": 5922.470364999981,
+    "errors": {
+      "HTTP_503:DATABASE_BUSY": 30
+    },
+    "warmup_errors": {
+      "HTTP_503:DATABASE_BUSY": 11
+    },
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "late-valid",
+    "users": 100,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 3373,
+    "failed": 0,
+    "success_rps": 56.21666666666667,
+    "p50_ms": 274.6447250001438,
+    "p95_ms": 394.1302419998465,
+    "p99_ms": 468.30666899995776,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 10,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 390,
+    "failed": 0,
+    "success_rps": 6.5,
+    "p50_ms": 32.22112399998878,
+    "p95_ms": 38.04977000004328,
+    "p99_ms": 43.30142699996031,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 10,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 394,
+    "failed": 0,
+    "success_rps": 6.566666666666666,
+    "p50_ms": 24.757638999972187,
+    "p95_ms": 32.90017800009082,
+    "p99_ms": 50.64654399984647,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 10,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 394,
+    "failed": 0,
+    "success_rps": 6.566666666666666,
+    "p50_ms": 24.04433399988193,
+    "p95_ms": 30.566403999955583,
+    "p99_ms": 77.96935099986513,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 10,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 390,
+    "failed": 0,
+    "success_rps": 6.5,
+    "p50_ms": 32.47976100010419,
+    "p95_ms": 41.469198999948276,
+    "p99_ms": 47.77984499969534,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 10,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 390,
+    "failed": 0,
+    "success_rps": 6.5,
+    "p50_ms": 32.772640000075626,
+    "p95_ms": 41.405963000215706,
+    "p99_ms": 50.65745299998525,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 10,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 394,
+    "failed": 0,
+    "success_rps": 6.566666666666666,
+    "p50_ms": 24.158439000075305,
+    "p95_ms": 30.687510000007023,
+    "p99_ms": 37.04589900007704,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 50,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 1930,
+    "failed": 0,
+    "success_rps": 32.166666666666664,
+    "p50_ms": 35.01419200028977,
+    "p95_ms": 101.11031499991441,
+    "p99_ms": 471.08155599971724,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 50,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 1966,
+    "failed": 0,
+    "success_rps": 32.766666666666666,
+    "p50_ms": 22.151816999667062,
+    "p95_ms": 29.137042999991536,
+    "p99_ms": 37.82696999996915,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 50,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 1966,
+    "failed": 0,
+    "success_rps": 32.766666666666666,
+    "p50_ms": 22.946219999994355,
+    "p95_ms": 28.617400000257476,
+    "p99_ms": 37.70187999998598,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 50,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 1896,
+    "failed": 0,
+    "success_rps": 31.6,
+    "p50_ms": 38.49147000028097,
+    "p95_ms": 225.4963459999999,
+    "p99_ms": 870.9214319997045,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 50,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 1914,
+    "failed": 0,
+    "success_rps": 31.9,
+    "p50_ms": 36.3042779999887,
+    "p95_ms": 133.8296810004067,
+    "p99_ms": 770.4548109995812,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 50,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 1973,
+    "failed": 0,
+    "success_rps": 32.88333333333333,
+    "p50_ms": 22.824103999937506,
+    "p95_ms": 32.26642399977209,
+    "p99_ms": 37.592317999951774,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 100,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 1934,
+    "failed": 38,
+    "success_rps": 31.6,
+    "p50_ms": 1214.2888879998281,
+    "p95_ms": 4236.864437999884,
+    "p99_ms": 6046.143208000103,
+    "errors": {
+      "HTTP_503:DATABASE_BUSY": 38
+    },
+    "warmup_errors": {
+      "HTTP_503:DATABASE_BUSY": 16
+    },
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 100,
+    "run": 1,
+    "measurement_complete": true,
+    "requests": 3403,
+    "failed": 0,
+    "success_rps": 56.71666666666667,
+    "p50_ms": 254.16572299991458,
+    "p95_ms": 377.7229150000494,
+    "p99_ms": 447.9344989999845,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 100,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 3415,
+    "failed": 0,
+    "success_rps": 56.916666666666664,
+    "p50_ms": 251.86847900022258,
+    "p95_ms": 357.3479189999489,
+    "p99_ms": 426.0755080003946,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 100,
+    "run": 2,
+    "measurement_complete": true,
+    "requests": 1948,
+    "failed": 44,
+    "success_rps": 31.733333333333334,
+    "p50_ms": 1202.9756249999082,
+    "p95_ms": 4130.337373000202,
+    "p99_ms": 6082.624967999891,
+    "errors": {
+      "HTTP_503:DATABASE_BUSY": 44
+    },
+    "warmup_errors": {
+      "HTTP_503:DATABASE_BUSY": 13
+    },
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "phase1-sqlite",
+    "scenario": "no-solution",
+    "users": 100,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 1957,
+    "failed": 34,
+    "success_rps": 32.05,
+    "p50_ms": 1186.523875000148,
+    "p95_ms": 4034.228954000355,
+    "p99_ms": 6059.157848999803,
+    "errors": {
+      "HTTP_503:DATABASE_BUSY": 34
+    },
+    "warmup_errors": {
+      "HTTP_503:DATABASE_BUSY": 15
+    },
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  },
+  {
+    "variant": "current-postgres",
+    "scenario": "no-solution",
+    "users": 100,
+    "run": 3,
+    "measurement_complete": true,
+    "requests": 3447,
+    "failed": 0,
+    "success_rps": 57.45,
+    "p50_ms": 236.3813110000592,
+    "p95_ms": 335.1746469998034,
+    "p99_ms": 392.2390819998327,
+    "errors": {},
+    "warmup_errors": {},
+    "invariants": {
+      "multiple_active_per_user": 0,
+      "candidate_requests_missing_or_duplicated": 0
+    }
+  }
+]

@@ -1,14 +1,38 @@
 {
-  "commit": "2e52964977a73cf666352123b0494df3a946a3de",
+  "variants": {
+    "phase1-sqlite": {
+      "commit": "859df1345a6d5034d2202823232f219f34f87ab4",
+      "entrypoint": "app.main:app"
+    },
+    "current-postgres": {
+      "commit": "e69a21e4e1ed47dcb98243ea4a15049aeecd427c",
+      "entrypoint": "src.main:app"
+    }
+  },
   "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
   "python": "Python 3.13.18",
   "postgresql": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+  "sqlite": "3.45.1",
   "cpu_count": 4,
   "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
-  "ram_bytes": 33658155008,
   "affinity_cpu_count": 4,
+  "ram_bytes": 33658155008,
   "seed": 42,
-  "repetitions": 3,
+  "profiles": [
+    "read",
+    "lifecycle"
+  ],
+  "users": [
+    10,
+    50,
+    100
+  ],
+  "spawn_rates": {
+    "10": 2,
+    "50": 5,
+    "100": 10
+  },
+  "repetitions": 1,
   "workers": 1,
   "warmup_seconds": 15,
   "measurement_seconds": 60,
