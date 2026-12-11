@@ -1,5 +1,7 @@
 # Phase 1 · Thành viên 1 · Hiện trạng, hợp đồng và bàn giao
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Ngày cập nhật: **19/11/2026**.
 
 Cấu trúc Auth và Sessions sau khi chuyển sang `src/` được ghi trong [báo cáo Phase 2](phase2-member1.md).
@@ -125,7 +127,7 @@ khi DB đang bị khóa có thể trả 503 ở đăng ký/tạo kèo, nhưng tr
   Bộ dữ liệu có lịch sử participation và matching đã thay thế; counts
   venues=1, users=3, sessions=1, participations=4, matching_requests=3.
 - [x] Báo cáo đã chạy PostgreSQL cục bộ bằng
-  [Compose riêng](../../compose.phase1-member2.yaml): PostgreSQL 17.11, UTC,
+  [Compose riêng](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.phase1-member2.yaml): PostgreSQL 17.11, UTC,
   cổng loopback 55432, lock timeout 5s và statement timeout 15s.
 - [x] Thống nhất thao tác khóa, lỗi timeout và thiết kế kiểm thử bằng connection
   độc lập: A/B có UoW riêng, kiểm `pg_backend_pid()`, điều phối Event/Barrier,
@@ -371,7 +373,7 @@ class TransactionLocks(Protocol):
   khóa session, lấy các user có lượt đang hoạt động, loại trùng và khóa theo ID
   tăng dần. Tạo kèo: chỉ khóa host trước khi thêm session mới. Tạo matching: chỉ
   khóa user gọi lệnh. Tuân theo
-  [thiết kế nhất quán](du-lieu-va-nhat-quan.md#32-quy-tắc-thứ-tự-và-từng-use-case).
+  [thiết kế nhất quán](../Architecture_Phase2/du-lieu-va-nhat-quan.md#32-quy-tắc-thứ-tự-và-từng-use-case).
 - Thời gian chờ khóa, chờ connection từ pool và thực thi câu lệnh phải có giới hạn.
   Thành viên 2 cần ánh xạ rõ lỗi timeout PostgreSQL; không dùng lại cách nhận diện
   mã lỗi SQLite. Rollback toàn bộ thao tác khi thất bại. Không tự động thử lại khi

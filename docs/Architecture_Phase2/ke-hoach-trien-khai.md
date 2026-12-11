@@ -6,6 +6,12 @@ The team will deliver a single deployable modular monolith, a tested PostgreSQL 
 
 The sections below preserve the original rollout plan. The 2 December 2026 integration uses three layers per module, local dependency providers, and a first-valid function in Matching. See the [Member 3 handoff](../Implementation/phase3-member3.md) for the current layout and lock protocol.
 
+## Delivery scope agreed on 11 December 2026
+
+The leader selected one HTTPS → API → PostgreSQL stack in `compose.yaml`. Mutation audit is delivered as a documented policy and future proposal. Performance acceptance uses the existing Kaggle A/C report. Variant B and the additional experiments in the original design have not been measured in this delivery. [A/C report](../../result/bao-cao-benchmark-postgresql.md) · [Final handoff](../Implementation/phase4-final.md)
+
+Implementation checkboxes below were reconciled against the member handoffs and the [11 December integration verification](../Implementation/phase4-final.md). The original A/B/C experiment design remains below for reference; current performance acceptance is A/C as agreed above.
+
 ## Ownership
 
 | Owner | Workstream | Deliverable |
@@ -59,14 +65,14 @@ Phase 1 closed on 19 November 2026. The [consolidated Phase 1 report](../Impleme
 - [x] Verify create-session still creates the host's accepted participation, approval preserves fee and gender snapshots, and repeated cancel/withdraw retains its current behavior. Connect create and approve to the matching writer through the agreed port.
 - [x] Expose a minimal `PlayerProfileReader` from Identity so Sessions and Matching consume profile DTOs without credential fields. Wire it, `Clock`, and repository adapters in the composition root. Extract and unit-test the Sessions eligibility and transition rules with fakes where useful.
 - [x] Separate Sessions detail reads from lifecycle commands. Preserve host-only `management` and each viewer's `my_participations`. Declare public/protected route access policies and cover conditional authentication behavior.
-  - [Route access policies](../../app/features/auth/route_access.py) cover every registered HTTP route. Session search requires authentication when `host_me` is true.
+  - [Route access policies](../../src/modules/auth/route_access.py) cover every registered HTTP route. Session search requires authentication when `host_me` is true.
 
 **Member 2 — PostgreSQL persistence**
 
-- [ ] Add PostgreSQL connection configuration and versioned schema migrations. Port the timestamp and Boolean handling, foreign keys, and unique predicates for active participation and matching requests.
-- [ ] Import a SQLite copy in foreign-key order, preserve IDs and history, and advance sequences beyond imported values. Compare counts and spot-check timestamps, state, and historical records.
-- [ ] Prepare real PostgreSQL test fixtures and implement the lock primitives against the agreed contract. Provide startup and migration commands for the other members.
-- [ ] Keep queries and row locks in persistence adapters. Reuse mappers to return domain values and DTOs, and configure bounded pool, lock, and statement timeouts with dialect-appropriate error handling.
+- [x] Add PostgreSQL connection configuration and versioned schema migrations. Port the timestamp and Boolean handling, foreign keys, and unique predicates for active participation and matching requests.
+- [x] Import a SQLite copy in foreign-key order, preserve IDs and history, and advance sequences beyond imported values. Compare counts and spot-check timestamps, state, and historical records.
+- [x] Prepare real PostgreSQL test fixtures and implement the lock primitives against the agreed contract. Provide startup and migration commands for the other members.
+- [x] Keep queries and row locks in persistence adapters. Reuse mappers to return domain values and DTOs, and configure bounded pool, lock, and statement timeouts with dialect-appropriate error handling.
 
 **Member 3 — Matching and Discovery**
 
@@ -121,15 +127,15 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
   - On 6 December 2026, SQLite and PostgreSQL 16.15 each passed two HTTP rollback cases. A real database `CHECK` failed after the approval update, once before Matching closure and once after it. Both paths returned `500 INTERNAL_ERROR`. A fresh read found the participation back at `PENDING` with no decision timestamp and the Matching request at `ACTIVE` with no closure reason or timestamp. [Rollback test](../../tests/sessions/test_api.py)
   - Approval locks the session and then the player, flushes the participation update, closes overlapping Matching requests in the same Unit of Work, and commits after reading the response details. Creation locks the host and commits the session, the host's `ACCEPTED` participation, and Matching closure together. Cancellation locks the session and then affected users in ascending ID order, and commits the cancellation of the session and its active participations together. An exception before commit rolls back the Unit of Work. [Lifecycle lock order](../Implementation/phase3-member1.md#booking-locks) · [Participation service](../../src/modules/sessions/services/participations.py) · [Sessions service](../../src/modules/sessions/services/sessions.py)
   - With the PostgreSQL test URL set, run `python -m pytest -q tests/sessions/test_api.py -k test_check_failure_rolls_back_approval_and_matching --junitxml=artifacts/member1-phase4/rollback.xml`. The local full-suite report is `artifacts/member1-phase4/lifecycle-regression.xml`.
-- [ ] Exercise outsider requests for session detail, approval, withdrawal, and cancellation. Verify rejected requests leave data unchanged. Verify that credentials stay outside the image/logs and document the key-rotation and mutation audit policy with Members 2 and 3.
+- [x] Exercise outsider requests for session detail, approval, withdrawal, and cancellation. Verify rejected requests leave data unchanged. Verify that credentials stay outside the image/logs and document the key-rotation and mutation audit policy with Members 2 and 3.
   - SQLite and PostgreSQL 16.15 confirmed that session detail requires a valid JWT and hides management data and other users' participations from outsiders. Outsider approval, rejection, withdrawal, and cancellation returned `403`. Fresh reads after each denial matched the saved state, including the overlapping Matching request. [Access tests](../../tests/integration/test_member1_baseline.py)
   - The local HTTPS check used Nginx and Uvicorn with synthetic credentials and exercised sign-in, JWT rejection, an injected `500`, and key rotation. The API and ingress logs and error responses excluded the synthetic private values. Evidence is in `artifacts/member1-phase4/https-credentials.json` and `artifacts/member1-phase4/access-and-logs.xml`.
-  - On 7 December, Member 3 reviewed redaction and request correlation for key rotation and mutation auditing. The candidate image passed the credential check on local Docker. Audit storage and retention are pending team review. [Operations runbook](../cai-dat-va-tai.md#luân-chuyển-khóa-jwt-và-audit-thao-tác-ghi) · [Member 3 evidence](../Implementation/phase4-member3.md#kiểm-tra-sau-khi-tích-hợp-main-ngày-07122026)
+  - On 7 December, Member 3 reviewed redaction and request correlation for key rotation and mutation auditing. The candidate image passed the credential check on local Docker. On 11 December, the leader accepted audit as a proposal within the delivery scope; persistent storage and a lookup API are not implemented. [Operations runbook](../cai-dat-va-tai.md#luân-chuyển-khóa-jwt-và-audit-thao-tác-ghi) · [Member 3 evidence](../Implementation/phase4-member3.md#kiểm-tra-sau-khi-tích-hợp-main-ngày-07122026)
 
 **Member 2 — PostgreSQL persistence**
 
-- [ ] Re-run migration and integrity checks from a clean database with representative history. Check foreign keys, partial index predicates, timestamp round-trips, and sequences. Save a backup, restore it into a second database, and smoke-test the restored data.
-- [ ] Submit migration/setup and backup/restore commands, verification results, and recorded restore time.
+- [x] Re-run migration and integrity checks from a clean database with representative history. Check foreign keys, partial index predicates, timestamp round-trips, and sequences. Save a backup, restore it into a second database, and smoke-test the restored data.
+- [x] Submit migration/setup and backup/restore commands, verification results, and recorded restore time.
 - [x] On the demo stack, interrupt the DB, observe readiness and rollback, restart the API after the DB recovers, and rehearse application rollback against a compatible schema. Record detection, restart, and recovery times. Keep the restore target separate from the backup source. [Local outage and image rollback evidence](../Implementation/phase4-member2.md#diễn-tập-mất-postgresql-và-quay-lui-image)
 
 **Member 3 — Matching and Discovery**
@@ -147,7 +153,7 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 | Area | Evidence |
 | --- | --- |
 | **QA-01 · Consistency** | With independent PostgreSQL connections, record zero over-capacity and overlapping `ACCEPTED` bookings over at least 1,000 repetitions each of the last-slot and same-user overlap races. Record infrastructure timeouts separately. Demonstrate rollback on failure and atomic session cancellation and matching closure. Validate imports against foreign keys, counts, UTC timestamps, partial uniqueness, and sequences. |
-| **QA-02 · Performance** | Shared post-integration benchmark. Compare the same workloads and resource limits across the three builds and publish successful throughput, latency, errors, and invariant checks. Treat the proposal's latency/error targets as hypotheses to review after the Kaggle baseline. |
+| **QA-02 · Performance** | Under the agreed 11 December scope, use the existing Kaggle A/C comparison with matched workloads and resource limits. Publish successful throughput, latency, errors and invariants, and disclose the unmeasured B variant and additional experiments. Treat the proposal's latency/error targets as hypotheses to review after the Kaggle baseline. |
 | **QA-03 · Modifiability** | Show the five module boundaries and an architecture test that catches a forbidden layer import. Verify eligibility and capacity with SQLite and PostgreSQL. Verify DTO-only reads and compatible matching results on the fixed corpus. |
 | **QA-04 · Security** | Preserve 401 precedence on protected routes and document any agreed 422/503 priority change. Show coverage for public/protected routes, authorization denial before mutation, redacted logs/errors, and a configured burst returning `429` with retry metadata over HTTPS. |
 | **QA-05 · Recovery and observability** | Show a request/error linked by correlation ID, DB loss causing readiness failure, and restoration into a fresh DB. Record actual times against the proposal's initial targets of 30 sec for DB-loss detection, 60 sec for API recovery once the DB is healthy, 30 min RTO, and 24 h RPO if daily backups are configured. |

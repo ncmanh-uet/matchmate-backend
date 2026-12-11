@@ -1,5 +1,7 @@
 # MatchMate · Báo cáo tổng kết Phase 1
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Ngày bàn giao **19/11/2026**. Tech Lead tổng hợp các quyết định và bằng chứng
 từ [Member 1](phase1-member1.md), [Member 2](phase1-member2.md) và
 [Member 3](phase1-member3.md).
@@ -113,7 +115,7 @@ cầu xác nhận và việc không lộ email/ngân sách trong danh sách thà
   `statement_timeout=15s` qua Compose cục bộ.
   [Script dữ liệu](../../scripts/prepare_member2_phase1.py) ·
   [Kiểm thử fixture](../../tests/foundation/test_member2_phase1_fixture.py) ·
-  [Compose](../../compose.phase1-member2.yaml) ·
+  [Compose](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.phase1-member2.yaml) ·
   [Bằng chứng Member 2](phase1-member2.md#8-kết-quả-thực-thi-ngày-19112026).
 - **Telemetry Member 3.** Ghi `request_id`, `route_template`, `method`,
   `http_status`, `request_duration_seconds`, `error_code`. Ghi thêm

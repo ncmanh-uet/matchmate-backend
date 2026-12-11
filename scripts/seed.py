@@ -45,7 +45,8 @@ def seed_venue(db) -> tuple[int, int]:
 
 def main() -> None:
     try:
-        Base.metadata.create_all(engine)
+        if engine.dialect.name == "sqlite":
+            Base.metadata.create_all(engine)
         session_factory = create_session_factory(engine)
         # begin() commit khi thành công, rollback khi lỗi; không cần Session lồng nhau.
         with session_factory.begin() as db:

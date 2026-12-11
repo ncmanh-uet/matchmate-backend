@@ -1,5 +1,7 @@
 # Phase 3 · Bàn giao Member 3
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Bản refactor bàn giao ngày 02/12/2026, với mốc trước refactor tại `8643e05`. Lượt nghiệm thu Phase 3 ngày 06/12/2026 dùng bản tích hợp `b7efaaa` cùng các kiểm thử bổ sung trong lần bàn giao này. Các kết quả SQLite tháng 11 nằm trong [báo cáo Phase 2](phase2-member3.md).
 
 ## Catalog, Discovery và Matching
@@ -28,9 +30,9 @@ Log JSON tại stdout ghi mốc UTC, `request_id`, mẫu route, method, status, 
 
 `/metrics` xuất histogram từ API để collector có thể đọc trên mạng nội bộ. Nginx trả `404` với tuyến này qua ingress. [Cấu hình Nginx](../../deploy/nginx/nginx.conf) · [Kiểm tra ingress](../../scripts/check_ingress.py)
 
-File Compose bổ sung cho demo HTTPS đặt API và PostgreSQL trên mạng backend. CI chạy migration, seed, khởi động API rồi chạy kiểm tra HTTPS, phân quyền, body limit và rate limit. [Compose PostgreSQL ingress](../../compose.ingress.postgres.yaml) · [Cách chạy](../cai-dat-va-tai.md#https-với-postgresql)
+File Compose bổ sung cho demo HTTPS đặt API và PostgreSQL trên mạng backend. CI chạy migration, seed, khởi động API rồi chạy kiểm tra HTTPS, phân quyền, body limit và rate limit. [Compose PostgreSQL ingress](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.ingress.postgres.yaml) · [Cách chạy](../cai-dat-va-tai.md#luồng-chạy-chính)
 
-Nginx giới hạn theo IP cho ba nhóm tuyến. Đăng ký/đăng nhập dùng 10 request/phút (burst 5), ghi dùng 10 request/giây (burst 20), tìm kiếm công khai dùng 20 request/giây (burst 40). Proxy ghi đè `X-Forwarded-For` và `X-Forwarded-Proto`, xóa header định danh do client gửi. Uvicorn chỉ tin địa chỉ của proxy trên mạng backend. [Chính sách ingress](phase2-member3.md#152-giới-hạn-và-danh-tính) · [Cấu hình tin cậy proxy](../../compose.ingress.yaml)
+Nginx giới hạn theo IP cho ba nhóm tuyến. Đăng ký/đăng nhập dùng 10 request/phút (burst 5), ghi dùng 10 request/giây (burst 20), tìm kiếm công khai dùng 20 request/giây (burst 40). Proxy ghi đè `X-Forwarded-For` và `X-Forwarded-Proto`, xóa header định danh do client gửi. Uvicorn chỉ tin địa chỉ của proxy trên mạng backend. [Chính sách ingress](phase2-member3.md#152-giới-hạn-và-danh-tính) · [Cấu hình tin cậy proxy](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.ingress.yaml)
 
 API áp thêm **5 lượt đăng nhập trong 60 giây** theo email đã chuẩn hóa và **60 lệnh ghi trong 10 giây** theo ID của người dùng đã xác thực. Lượt đăng nhập hợp lệ về cấu trúc được đếm trước khi tra mật khẩu. Lệnh ghi được đếm sau khi xác thực JWT và trước khi vào handler. Khi vượt giới hạn, API trả `429 RATE_LIMITED` cùng `Retry-After` và request ID. Thời gian chờ hết theo cửa sổ hiện tại. Gửi thêm request bị từ chối trong cửa sổ không kéo dài hạn chờ.
 
@@ -58,7 +60,7 @@ python -m pytest -q -rs tests/matching tests/discovery tests/catalog tests/integ
 
 Sau demo, smoke test trả `413` cho body vượt giới hạn. Tải dồn nhận `429` ở 15/15 lượt đăng nhập, 40/60 lệnh ghi có JWT và 48/100 lượt tìm sân. Các phản hồi `429` ở ingress có `Retry-After: 6` cùng request ID. Gọi thẳng API từ container xác nhận lượt đăng nhập thứ sáu của cùng email chuẩn hóa và lệnh ghi thứ 61 của cùng người dùng nhận `429`.
 
-Request `a6b414d750ac4f10839a366ac96e5a13` trả `401` khi thử header định danh giả. ID đó khớp giữa response, log Nginx và log API. Tuyến `/metrics` trả `404` qua Nginx. Khi đọc từ container API, cả histogram HTTP và hai histogram Matching đều có mẫu, gồm hai lần không có gợi ý và một lần có gợi ý. [Script demo](../../scripts/demo.py) · [Smoke test ingress](../../scripts/check_ingress.py) · [Hướng dẫn chạy](../cai-dat-va-tai.md#https-với-postgresql)
+Request `a6b414d750ac4f10839a366ac96e5a13` trả `401` khi thử header định danh giả. ID đó khớp giữa response, log Nginx và log API. Tuyến `/metrics` trả `404` qua Nginx. Khi đọc từ container API, cả histogram HTTP và hai histogram Matching đều có mẫu, gồm hai lần không có gợi ý và một lần có gợi ý. [Script demo](../../scripts/demo.py) · [Smoke test ingress](../../scripts/check_ingress.py) · [Hướng dẫn chạy](../cai-dat-va-tai.md#luồng-chạy-chính)
 
 ## Kiểm tra tải local
 
@@ -148,3 +150,126 @@ caller và ba ứng viên rank 11 đầu tiên.
 
 Đây là số đo hàm thuần trên máy local, không bao gồm DB, HTTP hoặc tranh chấp khóa.
 Kết quả này không thay thế benchmark tải chính thức của phiên bản sẽ nộp báo cáo.
+
+## Hướng dẫn đọc code Member 3 sau refactor ngày 11/12/2026
+
+### Bắt đầu từ cấu trúc quen thuộc trong KTPM
+
+`routers/`, `schemas.py` và `models.py` có vai trò tương tự dự án rạp phim.
+MatchMate tách thêm `services/` để giữ nghiệp vụ và transaction, `repositories/`
+để giữ SQL, `records.py` để truyền dữ liệu nội bộ. Cấu trúc thư mục được giữ nguyên.
+Luồng chung: HTTP → router → service → repository → record → schema HTTP.
+
+Các kiểu dữ liệu Matching cần phân biệt:
+
+- `matching_schemas.CreateMatchingRequest`: Pydantic kiểm body HTTP, gồm timezone,
+  kiểu số, phí và thời lượng. Dữ liệu không hợp lệ bị chặn trước service.
+- `matching_records.CreateMatchingInput`: dữ liệu thuần router chuyển cho service.
+- `MatchingRequestModel`: đối tượng SQLAlchemy đại diện hàng trong database.
+- `MatchingRequestRecord`: bản dữ liệu thuần do repository dựng, các trạng thái là Enum.
+- `MatchingCandidate`: ghép một request với thông tin công khai của người chơi.
+- `matching_records.MatchingResult`: kết quả nghiệp vụ; router chuyển thành
+  `matching_schemas.MatchingResult` để trả HTTP. Hai kiểu cùng tên nhưng khác vai trò.
+
+`dependencies.py` là nơi lắp service. Trong Matching, `get_session()` trả session của
+UoW khi repository gọi; `lock_matching_user()` gọi khóa với chính UoW đó. Việc khai
+báo hàm chưa mở DB transaction. Service mở `with self._uow.write()` trước khi gọi
+khóa và reader. Một profile reader thực hiện cả đọc một hồ sơ và đọc theo lô.
+[Dependency Matching](../../src/modules/matching/dependencies.py)
+
+### Lần theo GET /venues và GET /sessions
+
+Đọc Catalog trước: router nhận query → tạo `VenueFilter` → service mở `uow.read()`
+→ repository lọc sân active, đếm tổng và lấy trang theo ID → router dựng response.
+Reader Catalog còn trả cả sân inactive khi module khác cần hiển thị lịch sử.
+[Router sân](../../src/modules/catalog/routers/venues.py) ·
+[Repository sân](../../src/modules/catalog/repositories/venues.py)
+
+Discovery nhận `SessionSearchInput`, chưa có thời gian hoặc user ID nội bộ. Service
+lấy Clock và principal để dựng `SessionFilter`. Public search chỉ lấy kèo mở,
+chưa bắt đầu, sân active; `host_me` chỉ lấy kèo của người gọi, có cả lịch sử và bỏ
+qua `only_available`. Count và page dùng cùng snapshot. SQL đếm chỗ dựa trên lượt
+ACCEPTED, không dựa trên PENDING. Router chuyển rank số thành mã trình tại response;
+việc chuyển này không sửa dữ liệu đã lưu.
+[Service tìm kèo](../../src/modules/discovery/services/sessions.py) ·
+[Test count/page](../../tests/discovery/test_queries.py)
+
+### Lần theo POST /matching/requests
+
+1. Router nhận body đã kiểm bởi schema và actor ID từ JWT; tạo input nội bộ.
+2. Dependency cấp một service với các repository/reader dùng chung UoW.
+3. Service mở giao dịch ghi, khóa user, rồi mới lấy Clock và đọc hồ sơ.
+4. Kiểm hồ sơ, sân, thời gian, policy giới tính, phí của caller và lịch ACCEPTED
+   chồng giờ theo thứ tự hiện hành. Chưa có thay đổi request nếu các kiểm tra này lỗi.
+5. Đóng request ACTIVE cũ bằng REPLACED, tạo `new_request`; chưa commit.
+6. Repository lấy `candidate_requests` cùng sân, giờ chính xác và loại kèo, còn
+   ACTIVE, chưa bắt đầu, loại caller và người có lịch OPEN/ACCEPTED chồng giờ.
+7. Reader đọc `candidate_profiles` theo lô. `build_candidates()` ghép theo thứ tự
+   request, bỏ hồ sơ thiếu hoặc chưa có giới tính; không gọi DB trong từng vòng lặp.
+8. `rules.find_group()` chạy trên dữ liệu thuần. Kèo đơn cần một ứng viên, kèo đôi
+   cần ba. Giữ thứ tự `(created_at, id)`, lọc ứng viên không hợp caller và loại cặp
+   sai trước khi xét người thứ ba. Kiểm chênh trình toàn nhóm ≤ 2, policy của mọi
+   người và ngân sách riêng theo phí caller đề xuất; chọn nhóm hợp lệ đầu tiên.
+9. Ghi số đo chọn nhóm; commit một lần. Không có nhóm vẫn lưu request và trả null.
+10. Router dựng từng phần response, đổi rank thành mã trình. Gợi ý không chứa ngân
+    sách của ứng viên và chưa tạo kèo, giữ chỗ hoặc xác nhận lịch cho bất kỳ ai.
+
+[Router Matching](../../src/modules/matching/routers/requests.py) ·
+[Service Matching](../../src/modules/matching/services/requests.py) ·
+[Strategy](../../src/modules/matching/rules.py)
+
+### Giao dịch, khóa và các trường hợp cần tự giải thích
+
+UoW rollback khi có exception hoặc thoát mà chưa commit. Vì thay request, đọc ứng
+viên và chọn nhóm vẫn trong cùng giao dịch, lỗi tại các bước đó khôi phục request
+cũ. Clock là dependency để test điều khiển thời gian, tránh test phụ thuộc giờ máy.
+Protocol mô tả phương thức mà service cần; adapter là phần thực hiện bằng SQLAlchemy.
+
+- Tạo kèo/phê duyệt lấy khóa user chung với Matching. Nếu lịch được xác nhận trước,
+  tạo Matching chồng giờ trả TIME_CONFLICT. Nếu Matching tạo trước, xác nhận lịch
+  đóng nhu cầu bằng CONFIRMED trong cùng transaction với việc đặt chỗ.
+- `SqlAlchemyMatchingRequestWriter.close_overlapping()` không tự commit; Sessions
+  sở hữu commit. Hai lịch nối tiếp không chồng nhau theo khoảng `[start, end)`.
+- Hủy nhu cầu kiểm đúng chủ sở hữu; gọi lại trên bản đã CLOSED giữ nguyên lý do và
+  thời điểm đóng. Hủy kèo hoặc rút tham gia không tự mở lại nhu cầu Matching cũ.
+- DATABASE_BUSY là lỗi tranh chấp/hạ tầng, khác lỗi nghiệp vụ TIME_CONFLICT.
+  `finally` ghi telemetry cả khi thuật toán lỗi; telemetry không biến lỗi thành null.
+
+[Test rollback](../../tests/matching/test_service.py) ·
+[Test tranh chấp](../../tests/matching/test_concurrency.py) ·
+[Test writer](../../tests/foundation/test_matching_request_writer.py)
+
+### Trình tự tự học trong ba ngày
+
+Ngày 1: lần luồng Catalog rồi Discovery; phân biệt model/schema/record, dependency
+và UoW. Tự giải thích vì sao count/page cần cùng snapshot và host_me cần JWT.
+
+Ngày 2: lần toàn bộ POST Matching, tự chọn nhóm với rank 7/9/11 và các policy khác
+nhau. Giải thích vì sao hợp riêng caller chưa chắc hợp toàn nhóm, vì sao tỉa cặp vẫn
+giữ first-valid, và vì sao ngân sách từng người không được cộng chung.
+
+Ngày 3: lần các ca rollback, tranh chấp và writer xuyên Sessions; tự trình bày
+request nào thắng khóa trước và trạng thái sau commit. Đọc báo cáo benchmark để
+phân biệt thông lượng thành công, p95, lỗi 503, đo hàm và đo toàn HTTP. Không quy
+toàn bộ cải thiện A/C cho riêng thuật toán hoặc riêng PostgreSQL. Các kết quả cũ
+vẫn gắn đúng commit được ghi trong [báo cáo](../../result/bao-cao-benchmark-postgresql.md).
+
+### Kiểm chứng đợt refactor dễ đọc
+
+Bản trước refactor được chụp từ workspace ngày 11/12, gồm cấu hình PostgreSQL và
+Compose mới của nhóm. Sau refactor, toàn bộ suite đạt **520 passed, 0 failed,
+0 skipped** trên SQLite và PostgreSQL tạm, trong 99,63 giây. Ruff, format, checker
+kiến trúc và kiểm tra whitespace đạt. OpenAPI khớp hoàn toàn bản chụp trước sửa;
+8 trường hợp Matching và 57 trường hợp Discovery cho JSON giống bản trước.
+
+Phép đo riêng dựng response thực hiện sau khi suite đã dừng, gồm 5 cặp đo luân
+phiên thứ tự trước/sau, 2.000 lời gọi mỗi mẫu, lấy trung vị thời gian mỗi lời gọi:
+
+- Matching có gợi ý kèo đôi: **101,933 µs → 28,156 µs**.
+- Discovery một phiên: **40,398 µs → 13,517 µs**.
+
+Đây là số đo chuyển dữ liệu trong Python, không phải độ trễ HTTP hoặc benchmark
+tải. Thuật toán chọn nhóm và các truy vấn SQL không thay đổi trong đợt này.
+Bằng chứng local: `artifacts/member3-readability-tests-20261211.xml` và
+`artifacts/member3-readability-comparison-20261211.json`. Kết quả benchmark A/C
+đã nộp trước đó vẫn thuộc các commit được ghi trong báo cáo riêng.

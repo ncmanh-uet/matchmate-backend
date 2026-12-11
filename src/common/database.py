@@ -6,9 +6,13 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from src.common.config import load_environment
 from src.common.errors import DatabaseUnavailableError
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
+load_environment()
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql+psycopg://matchmate@127.0.0.1:55432/matchmate_phase1"
+)
 
 
 class Base(DeclarativeBase):

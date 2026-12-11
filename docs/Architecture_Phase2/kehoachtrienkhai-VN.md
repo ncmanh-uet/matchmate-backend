@@ -6,6 +6,12 @@ Nhóm sẽ bàn giao một ứng dụng nguyên khối mô-đun có thể triể
 
 Thiết kế và lịch ban đầu nằm trong các mục dưới đây. Bản tích hợp ngày 02/12/2026 dùng ba lớp trong mỗi module, provider riêng và hàm first-valid trong lớp nghiệp vụ. Xem cây thư mục và giao thức khóa hiện hành trong [báo cáo Member 3](../Implementation/phase3-member3.md).
 
+## Phạm vi bàn giao chốt ngày 11/12/2026
+
+Leader chốt một luồng Nginx HTTPS → API → PostgreSQL trong `compose.yaml`. Audit được bàn giao ở mức chính sách và đề xuất phát triển tiếp. Nghiệm thu hiệu năng sử dụng báo cáo A/C hiện có trên Kaggle. Biến thể B và các bài đo bổ sung trong thiết kế ban đầu chưa được đo trong phạm vi bàn giao này. [Báo cáo A/C](../../result/bao-cao-benchmark-postgresql.md) · [Bàn giao cuối](../Implementation/phase4-final.md)
+
+Các ô kiểm triển khai dưới đây đã được đối chiếu với bàn giao từng thành viên và [lượt kiểm tra tích hợp ngày 11/12](../Implementation/phase4-final.md). Nội dung kế hoạch đo A/B/C ở cuối tài liệu giữ để tham chiếu thiết kế ban đầu; phạm vi nghiệm thu hiện tại là A/C theo quyết định trên.
+
 ## Phân công phụ trách
 
 | Người phụ trách | Mảng công việc | Kết quả bàn giao |
@@ -59,14 +65,14 @@ Phase 1 hoàn thành ngày 19/11/2026. Hợp đồng, dữ liệu mẫu, kiểm 
 - [x] Xác minh việc tạo phiên chơi vẫn tạo lượt tham gia đã được chấp nhận cho chủ phiên, phê duyệt vẫn giữ các giá trị phí và giới tính đã chụp tại thời điểm liên quan, và thao tác hủy/rút tham gia lặp lại vẫn giữ hành vi hiện tại. Kết nối thao tác tạo và phê duyệt với thành phần ghi của Matching qua cổng đã thống nhất.
 - [x] Cung cấp `PlayerProfileReader` tối thiểu từ Identity để Sessions và Matching sử dụng DTO hồ sơ không chứa trường thông tin xác thực. Kết nối thành phần này, `Clock` và các bộ điều hợp kho dữ liệu tại composition root. Tách các quy tắc đủ tư cách tham gia và chuyển trạng thái của Sessions, đồng thời kiểm thử đơn vị bằng các đối tượng giả khi hữu ích.
 - [x] Tách luồng đọc chi tiết Sessions khỏi các lệnh vòng đời. Giữ nguyên `management` chỉ dành cho chủ phiên và `my_participations` riêng cho từng người xem. Khai báo chính sách truy cập công khai/được bảo vệ cho các tuyến API và kiểm thử hành vi xác thực có điều kiện.
-  - [Chính sách truy cập](../../app/features/auth/route_access.py) bao phủ tất cả các tuyến HTTP đã đăng ký. Tìm kiếm phiên chơi yêu cầu xác thực khi `host_me` là `true`.
+  - [Chính sách truy cập](../../src/modules/auth/route_access.py) bao phủ tất cả các tuyến HTTP đã đăng ký. Tìm kiếm phiên chơi yêu cầu xác thực khi `host_me` là `true`.
 
 **Thành viên 2 — Lưu trữ trên PostgreSQL**
 
-- [ ] Bổ sung cấu hình kết nối PostgreSQL và các bản di chuyển lược đồ có quản lý phiên bản. Chuyển đổi cách xử lý dấu thời gian, Boolean, khóa ngoại và các điều kiện bảo đảm tính duy nhất cho lượt tham gia và yêu cầu ghép nhóm đang hoạt động.
-- [ ] Nhập một bản sao SQLite theo thứ tự phụ thuộc khóa ngoại, giữ nguyên ID và lịch sử, đồng thời điều chỉnh các sequence vượt quá giá trị đã nhập. So sánh số lượng bản ghi và kiểm tra mẫu dấu thời gian, trạng thái, bản ghi lịch sử.
-- [ ] Chuẩn bị bộ thiết lập dữ liệu và môi trường kiểm thử PostgreSQL thực, triển khai các thao tác khóa nền tảng theo hợp đồng đã thống nhất. Cung cấp lệnh khởi động và di chuyển cho các thành viên khác.
-- [ ] Giữ truy vấn và khóa hàng trong các bộ điều hợp lưu trữ. Tái sử dụng bộ ánh xạ để trả về giá trị miền nghiệp vụ và DTO; cấu hình giới hạn nhóm kết nối cùng thời gian chờ lấy kết nối, khóa và câu lệnh, với cách xử lý lỗi phù hợp cho từng hệ quản trị.
+- [x] Bổ sung cấu hình kết nối PostgreSQL và các bản di chuyển lược đồ có quản lý phiên bản. Chuyển đổi cách xử lý dấu thời gian, Boolean, khóa ngoại và các điều kiện bảo đảm tính duy nhất cho lượt tham gia và yêu cầu ghép nhóm đang hoạt động.
+- [x] Nhập một bản sao SQLite theo thứ tự phụ thuộc khóa ngoại, giữ nguyên ID và lịch sử, đồng thời điều chỉnh các sequence vượt quá giá trị đã nhập. So sánh số lượng bản ghi và kiểm tra mẫu dấu thời gian, trạng thái, bản ghi lịch sử.
+- [x] Chuẩn bị bộ thiết lập dữ liệu và môi trường kiểm thử PostgreSQL thực, triển khai các thao tác khóa nền tảng theo hợp đồng đã thống nhất. Cung cấp lệnh khởi động và di chuyển cho các thành viên khác.
+- [x] Giữ truy vấn và khóa hàng trong các bộ điều hợp lưu trữ. Tái sử dụng bộ ánh xạ để trả về giá trị miền nghiệp vụ và DTO; cấu hình giới hạn nhóm kết nối cùng thời gian chờ lấy kết nối, khóa và câu lệnh, với cách xử lý lỗi phù hợp cho từng hệ quản trị.
 
 **Thành viên 3 — Matching và Discovery**
 
@@ -87,10 +93,10 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 
 **Thành viên 1 — Giao dịch ở tầng ứng dụng**
 
-- [ ] Tích hợp khóa vào thao tác tham gia, phê duyệt/từ chối và rút tham gia theo thứ tự phiên chơi trước, người dùng sau. Khi hủy, lấy khóa phiên chơi trước, rồi khóa các người dùng bị ảnh hưởng theo ID tăng dần. Khi tạo, khóa người dùng là chủ phiên trước khi kiểm tra trùng lịch và thêm phiên chơi mới.
-- [ ] Đọc lại thời gian và trạng thái cơ sở dữ liệu liên quan sau khi lấy khóa. Kiểm tra quyền, trạng thái, số chỗ còn trống và trùng lịch trước khi ghi. Đưa việc đóng yêu cầu ghép nhóm vào cùng giao dịch tạo/phê duyệt.
-- [ ] Chạy các kiểm tra tranh chấp đồng thời đầu tiên cho vòng đời trên PostgreSQL bằng bộ thiết lập kiểm thử của Thành viên 2 và rà soát trạng thái đã commit sau khi cả hai yêu cầu hoàn tất.
-- [ ] Xác minh phản hồi chi tiết Sessions trên PostgreSQL đọc ảnh chụp dữ liệu nhất quán khi kết hợp nhiều truy vấn. Bổ sung kiểm thử chính sách tuyến API để phát hiện lỗi khi endpoint mới thiếu khai báo quyền truy cập. Xác minh kiểm tra JWT và quyền chủ phiên/chủ sở hữu tại backend bảo vệ các thao tác thay đổi dữ liệu phía sau cổng vào.
+- [x] Tích hợp khóa vào thao tác tham gia, phê duyệt/từ chối và rút tham gia theo thứ tự phiên chơi trước, người dùng sau. Khi hủy, lấy khóa phiên chơi trước, rồi khóa các người dùng bị ảnh hưởng theo ID tăng dần. Khi tạo, khóa người dùng là chủ phiên trước khi kiểm tra trùng lịch và thêm phiên chơi mới.
+- [x] Đọc lại thời gian và trạng thái cơ sở dữ liệu liên quan sau khi lấy khóa. Kiểm tra quyền, trạng thái, số chỗ còn trống và trùng lịch trước khi ghi. Đưa việc đóng yêu cầu ghép nhóm vào cùng giao dịch tạo/phê duyệt.
+- [x] Chạy các kiểm tra tranh chấp đồng thời đầu tiên cho vòng đời trên PostgreSQL bằng bộ thiết lập kiểm thử của Thành viên 2 và rà soát trạng thái đã commit sau khi cả hai yêu cầu hoàn tất.
+- [x] Xác minh phản hồi chi tiết Sessions trên PostgreSQL đọc ảnh chụp dữ liệu nhất quán khi kết hợp nhiều truy vấn. Bổ sung kiểm thử chính sách tuyến API để phát hiện lỗi khi endpoint mới thiếu khai báo quyền truy cập. Xác minh kiểm tra JWT và quyền chủ phiên/chủ sở hữu tại backend bảo vệ các thao tác thay đổi dữ liệu phía sau cổng vào.
 
 **Thành viên 2 — Lưu trữ trên PostgreSQL**
 
@@ -122,15 +128,15 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
   - Ngày 06/12/2026, SQLite và PostgreSQL 16.15 đều đạt hai ca rollback qua HTTP. Sau khi đã cập nhật lượt tham gia, kiểm thử chủ động gây lỗi ràng buộc `CHECK` trước và sau thao tác đóng yêu cầu Matching. Cả hai trường hợp trả `500 INTERNAL_ERROR`. Phiên đọc mới xác nhận lượt tham gia trở về `PENDING` và không có thời điểm duyệt. Yêu cầu Matching ở trạng thái `ACTIVE`, với lý do và thời điểm đóng đều rỗng. [Kiểm thử rollback](../../tests/sessions/test_api.py)
   - Khi duyệt, ứng dụng khóa kèo rồi khóa người chơi, ghi trạng thái lượt tham gia, đóng yêu cầu Matching chồng lịch trong cùng Unit of Work và commit sau khi đọc dữ liệu phản hồi. Khi tạo kèo, ứng dụng khóa chủ kèo rồi commit cùng lúc kèo mới, lượt `ACCEPTED` của chủ kèo và thao tác đóng Matching. Khi hủy, ứng dụng khóa kèo rồi khóa người dùng bị ảnh hưởng theo ID tăng dần, sau đó commit việc hủy kèo và các lượt tham gia đang hoạt động cùng nhau. Lỗi trước khi commit làm rollback Unit of Work. [Thứ tự khóa](../Implementation/phase3-member1.md#booking-locks) · [Dịch vụ lượt tham gia](../../src/modules/sessions/services/participations.py) · [Dịch vụ Sessions](../../src/modules/sessions/services/sessions.py)
   - Sau khi đặt URL PostgreSQL thử nghiệm, chạy `python -m pytest -q tests/sessions/test_api.py -k test_check_failure_rolls_back_approval_and_matching --junitxml=artifacts/member1-phase4/rollback.xml`. Báo cáo cục bộ của toàn bộ suite nằm tại `artifacts/member1-phase4/lifecycle-regression.xml`.
-- [ ] Thử các yêu cầu từ người ngoài đối với chi tiết phiên chơi, phê duyệt, rút tham gia và hủy. Xác minh yêu cầu bị từ chối không làm thay đổi dữ liệu. Xác minh thông tin xác thực không nằm trong image/log; cùng Thành viên 2 và 3 tài liệu hóa chính sách luân chuyển khóa và ghi nhận kiểm toán các thao tác thay đổi dữ liệu.
+- [x] Thử các yêu cầu từ người ngoài đối với chi tiết phiên chơi, phê duyệt, rút tham gia và hủy. Xác minh yêu cầu bị từ chối không làm thay đổi dữ liệu. Xác minh thông tin xác thực không nằm trong image/log; cùng Thành viên 2 và 3 tài liệu hóa chính sách luân chuyển khóa và ghi nhận kiểm toán các thao tác thay đổi dữ liệu.
   - SQLite và PostgreSQL 16.15 xác nhận xem chi tiết kèo cần JWT hợp lệ. Người ngoài không thấy dữ liệu quản lý hoặc lượt tham gia của người khác. Thao tác duyệt, từ chối, rút lượt và hủy kèo từ người ngoài trả `403`. Phiên đọc mới sau mỗi lần từ chối xác nhận dữ liệu vẫn như cũ, kể cả yêu cầu Matching chồng lịch. [Kiểm thử quyền truy cập](../../tests/integration/test_member1_baseline.py)
   - Kiểm thử HTTPS cục bộ với Nginx và Uvicorn dùng thông tin đăng nhập tổng hợp để kiểm tra đăng nhập, từ chối JWT, lỗi `500` chủ động và đổi khóa. Log API, log ingress và phản hồi lỗi đều loại các giá trị nhạy cảm thử nghiệm. Bằng chứng nằm tại `artifacts/member1-phase4/https-credentials.json` và `artifacts/member1-phase4/access-and-logs.xml`.
-  - Ngày 07/12, Thành viên 3 rà soát phần che dữ liệu và đối chiếu mã tương quan trong quy trình đổi khóa và chính sách audit. Bước kiểm tra thông tin xác thực trên image ứng viên đã chạy đạt với Docker cục bộ. Phần lưu trữ và thời hạn lưu audit đang chờ nhóm duyệt. [Hướng dẫn vận hành](../cai-dat-va-tai.md#luân-chuyển-khóa-jwt-và-audit-thao-tác-ghi) · [Bằng chứng Member 3](../Implementation/phase4-member3.md#kiểm-tra-sau-khi-tích-hợp-main-ngày-07122026)
+  - Ngày 07/12, Thành viên 3 rà soát phần che dữ liệu và đối chiếu mã tương quan trong quy trình đổi khóa và chính sách audit. Bước kiểm tra thông tin xác thực trên image ứng viên đã chạy đạt với Docker cục bộ. Ngày 11/12, leader chốt audit ở mức đề xuất trong phạm vi bàn giao; chưa triển khai kho lưu và API tra cứu. [Hướng dẫn vận hành](../cai-dat-va-tai.md#luân-chuyển-khóa-jwt-và-audit-thao-tác-ghi) · [Bằng chứng Member 3](../Implementation/phase4-member3.md#kiểm-tra-sau-khi-tích-hợp-main-ngày-07122026)
 
 **Thành viên 2 — Lưu trữ trên PostgreSQL**
 
-- [ ] Chạy lại di chuyển và kiểm tra toàn vẹn từ cơ sở dữ liệu sạch với dữ liệu lịch sử tiêu biểu. Kiểm tra khóa ngoại, điều kiện của chỉ mục có điều kiện, tính bảo toàn dấu thời gian qua ghi/đọc và các sequence. Lưu bản sao lưu, khôi phục vào cơ sở dữ liệu thứ hai và kiểm thử nhanh dữ liệu đã khôi phục.
-- [ ] Bàn giao các lệnh di chuyển/thiết lập và sao lưu/khôi phục, kết quả xác minh và thời gian khôi phục đã đo.
+- [x] Chạy lại di chuyển và kiểm tra toàn vẹn từ cơ sở dữ liệu sạch với dữ liệu lịch sử tiêu biểu. Kiểm tra khóa ngoại, điều kiện của chỉ mục có điều kiện, tính bảo toàn dấu thời gian qua ghi/đọc và các sequence. Lưu bản sao lưu, khôi phục vào cơ sở dữ liệu thứ hai và kiểm thử nhanh dữ liệu đã khôi phục.
+- [x] Bàn giao các lệnh di chuyển/thiết lập và sao lưu/khôi phục, kết quả xác minh và thời gian khôi phục đã đo.
 - [x] Trên hệ thống demo, làm gián đoạn DB, quan sát trạng thái sẵn sàng và rollback, khởi động lại API sau khi DB phục hồi, đồng thời diễn tập quay lui ứng dụng trên lược đồ tương thích. Ghi lại thời gian phát hiện, khởi động lại và phục hồi. Giữ đích khôi phục tách biệt với nguồn sao lưu. [Kết quả diễn tập cục bộ](../Implementation/phase4-member2.md#diễn-tập-mất-postgresql-và-quay-lui-image)
 
 **Thành viên 3 — Matching và Discovery**
@@ -148,7 +154,7 @@ và phần hỗ trợ reader/wiring Identity. Nghiệm thu PostgreSQL tiếp t�
 | Hạng mục | Bằng chứng |
 | --- | --- |
 | **QA-01 · Tính nhất quán** | Với các kết nối PostgreSQL độc lập, ghi nhận không có lượt đặt chỗ vượt sức chứa hoặc lượt đặt chỗ `ACCEPTED` trùng lịch qua ít nhất 1.000 lần lặp cho mỗi loại tranh chấp: chỗ cuối cùng và trùng lịch của cùng người dùng. Ghi nhận riêng các trường hợp hết thời gian chờ do hạ tầng. Trình diễn rollback khi có lỗi, tính nguyên tử của việc hủy phiên chơi và đóng yêu cầu ghép nhóm. Kiểm chứng dữ liệu nhập theo khóa ngoại, số lượng bản ghi, dấu thời gian UTC, tính duy nhất có điều kiện và các sequence. |
-| **QA-02 · Hiệu năng** | Đo kiểm hiệu năng chung sau tích hợp. So sánh cùng tải công việc và giới hạn tài nguyên trên ba bản dựng; công bố thông lượng thành công, độ trễ, lỗi và kết quả kiểm tra bất biến. Xem các mục tiêu độ trễ/tỷ lệ lỗi trong đề xuất là giả thuyết cần rà soát sau khi có số đo cơ sở trên Kaggle. |
+| **QA-02 · Hiệu năng** | Theo phạm vi chốt ngày 11/12, dùng kết quả A/C trên Kaggle với cùng tải và giới hạn tài nguyên; công bố thông lượng thành công, độ trễ, lỗi và bất biến. Ghi rõ biến thể B và các bài đo chưa thực hiện. Xem các mục tiêu độ trễ/tỷ lệ lỗi trong đề xuất là giả thuyết cần rà soát sau khi có số đo cơ sở trên Kaggle. |
 | **QA-03 · Khả năng sửa đổi** | Trình bày ranh giới năm module, chạy kiểm thử phát hiện import sai lớp và xác minh cách tính đủ điều kiện tham gia, sức chứa trên cả SQLite và PostgreSQL. Xác minh các luồng đọc chỉ trả về DTO và kết quả ghép nhóm tương thích trên tập dữ liệu kiểm thử cố định. |
 | **QA-04 · Bảo mật** | Giữ thứ tự ưu tiên 401 trên các tuyến được bảo vệ và ghi lại mọi thay đổi đã thống nhất về ưu tiên 422/503. Trình bày kiểm thử bao phủ tuyến công khai/được bảo vệ, từ chối cấp quyền trước khi thay đổi dữ liệu, log/lỗi đã che thông tin nhạy cảm và đợt yêu cầu dồn dập theo cấu hình nhận `429` kèm thông tin để thử lại qua HTTPS. |
 | **QA-05 · Khôi phục và khả năng quan sát** | Trình bày yêu cầu/lỗi được liên kết bằng mã tương quan, mất kết nối DB làm kiểm tra trạng thái sẵn sàng thất bại và khôi phục vào DB mới. Ghi lại thời gian thực tế so với các mục tiêu ban đầu của đề xuất: 30 giây để phát hiện mất DB, 60 giây để API phục hồi sau khi DB hoạt động bình thường, RTO (thời gian khôi phục mục tiêu) 30 phút và RPO (mức mất dữ liệu tối đa theo thời gian) 24 giờ nếu cấu hình sao lưu hằng ngày. |

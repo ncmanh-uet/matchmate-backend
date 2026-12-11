@@ -1,5 +1,7 @@
 # Member 1 Phase 3 handoff
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 30 November 2026 · PostgreSQL integration through `0de8b78`. Member 1 added PostgreSQL row locks to the Sessions lifecycle and checked the saved state after concurrent requests. The source links reflect the directory move on 2 December 2026. [Phase 3 checklist](../Architecture_Phase2/ke-hoach-trien-khai.md#phase-3--postgresql-integration--2324-november) · [Phase 2 handoff](phase2-member1.md)
 
 ## Booking locks
@@ -41,7 +43,7 @@ A controlled lock wait advanced the clock to the session start. Join returned `S
 
 ## Repeat the checks
 
-Set up the [API and PostgreSQL stack](../cai-dat-va-tai.md#api-và-postgresql-trong-docker) and install `requirements-dev.txt` in the Python environment that runs pytest. Set `MATCHMATE_TEST_POSTGRES_URL` to the host-facing test server address with a role that has `CREATEDB`. The API container connects over the Compose network at `postgres:5432`. [PostgreSQL Compose](../../compose.postgres.yaml)
+Set up the [API and PostgreSQL stack](../cai-dat-va-tai.md#luồng-chạy-chính) and install `requirements-dev.txt` in the Python environment that runs pytest. Set `MATCHMATE_TEST_POSTGRES_URL` to the host-facing test server address with a role that has `CREATEDB`. The API container connects over the Compose network at `postgres:5432`. [PostgreSQL Compose](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.postgres.yaml)
 
 ```bash
 python -m pytest -v tests/sessions/test_concurrency.py -k postgres
@@ -49,7 +51,7 @@ python -m pytest -q tests/integration/test_member2_postgres.py tests/auth/test_j
 python -m pytest -q -rs
 ```
 
-For the HTTPS run, put PostgreSQL on the ingress backend network, apply the migrations and seed venues before starting the API. Run the demo and ingress checks with the generated local CA. [HTTPS setup](phase2-member3.md#15-hướng-dẫn-ingress-https-local) · [Ingress Compose](../../compose.ingress.yaml)
+For the HTTPS run, put PostgreSQL on the ingress backend network, apply the migrations and seed venues before starting the API. Run the demo and ingress checks with the generated local CA. [HTTPS setup](phase2-member3.md#15-hướng-dẫn-ingress-https-local) · [Ingress Compose](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.ingress.yaml)
 
 ```bash
 python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem

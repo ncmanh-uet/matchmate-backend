@@ -1,5 +1,7 @@
 # Kế hoạch thực hiện Phase2 của member3
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Báo cáo này ghi các mốc SQLite tháng 11/2026. Cấu trúc hiện hành, giao thức khóa và kết quả refactor ngày 02/12/2026 nằm trong [báo cáo tích hợp Member 3](phase3-member3.md).
 
 Ngày lập: **21/11/2026**. Người thực hiện: **Member 3**.

@@ -1,5 +1,7 @@
 # Phase 4 · Member 2 · Diễn tập backup và restore cục bộ
 
+Cập nhật ngày 11/12/2026: đã kiểm lại import lịch sử, backup/restore vào DB thứ hai, mất PostgreSQL và quay lui image trên Compose chính trong stack thử nghiệm riêng. Các số đo mới, image dự phòng được chọn và giới hạn khôi phục cục bộ nằm trong [bàn giao tích hợp cuối](phase4-final.md). Nội dung ngày 07/12 bên dưới được giữ làm bằng chứng lịch sử.
+
 Ngày 07/12/2026, trên commit `732f55a` và PostgreSQL 17.12. Hai database thử nghiệm nằm trong cùng một container trên máy local. Database `matchmate_phase4_source` nhận dữ liệu SQLite mẫu có lịch sử. Database `matchmate_phase4_restore` được tạo trống để nhận bản backup.
 
 ## Kết quả
