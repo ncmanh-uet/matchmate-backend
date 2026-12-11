@@ -1,5 +1,7 @@
 # Phase 1 · Thành viên 2 · Lưu trữ, triển khai và khôi phục
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Ngày lập: **19/11/2026**. Phạm vi: giai đoạn 1 trong
 [kế hoạch](../Architecture_Phase2/kehoachtrienkhai-VN.md).
 Commit khảo sát: `9046444e0a420da3f205c99a39c9641512dcb57b`.
@@ -175,7 +177,7 @@ PostgreSQL, điều chỉnh sequence rồi thử INSERT trên DB thử nghiệm.
 
 ## 4. PostgreSQL cục bộ và cách cấp fixture
 
-[compose.phase1-member2.yaml](../../compose.phase1-member2.yaml) là stack DB
+[compose.phase1-member2.yaml](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.phase1-member2.yaml) là stack DB
 độc lập với Compose SQLite hiện tại. PostgreSQL 17, cổng loopback 55432,
 volume riêng; mật khẩu lấy từ môi trường và không ghi vào Git.
 

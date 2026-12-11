@@ -62,3 +62,7 @@ Cả 196 lỗi SQLite trong cửa sổ đo đều là **`HTTP_503:DATABASE_BUSY`
 **Đường đọc có chi phí khác.** PostgreSQL là tiến trình DB riêng và đường đọc đi qua pool kết nối cùng transaction đọc. Điều đó có thể góp phần vào chênh lệch latency so với SQLite nhúng. Bài đo chưa có số liệu tách riêng chi phí pool, truy vấn, CPU và I/O để xác định mức đóng góp. [Kết nối DB](../src/common/database.py) · [Unit of Work](../src/common/unit_of_work.py)
 
 Các kết quả trên là so sánh **toàn bộ bản Phase 1 với toàn bộ bản hiện tại**. Read/Lifecycle chỉ có một cặp mỗi cấu hình nên chưa đo được mức dao động giữa các lượt. Matching có ba lượt mỗi cấu hình. Các p95 và p99 Matching trong báo cáo là trung bình percentile từng lượt và có tính thời gian của request lỗi. Chỉ số hoàn thành và lỗi được đọc theo đúng cửa sổ đo. [Kết quả gốc Read/Lifecycle](read_lifecycle/results.json) · [Kết quả gốc Matching](matching/results.json)
+
+## Phạm vi chốt khi bàn giao ngày 11/12/2026
+
+Leader chọn bàn giao kết quả A/C hiện có. Biến thể B chưa được đo, vì vậy báo cáo không tách được phần cải thiện riêng do refactor trên SQLite. Các bài đo bổ sung trong kế hoạch ban đầu tiếp tục là hướng thử nghiệm sau. Cấu hình Compose hợp nhất ngày 11/12 được kiểm tra chức năng và vận hành riêng, chưa tạo ra số đo hiệu năng Kaggle mới. Audit giữ ở mức đề xuất, nên số liệu chưa bao gồm chi phí ghi audit.

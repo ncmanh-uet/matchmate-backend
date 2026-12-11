@@ -1,5 +1,7 @@
 # Member 1 Phase 4 handoff
 
+Update, 11 December 2026: the actual candidate image credential check, JWT rotation and HTTPS checks passed locally. The leader accepted mutation audit as a documented proposal. These close the open local acceptance items recorded below. The full regression run now has 520 passing tests and no skips; the older results remain as historical evidence. CI configuration was updated but GitHub Actions was not run from this workspace. See the [final integration handoff](phase4-final.md).
+
 6 December 2026 · Verified on integration commit `87a7032` with Member 1’s Phase 4 changes. The local runs used Python 3.12.3, SQLite, and PostgreSQL 16.15. The concurrency and rollback items are complete. Access control, log redaction, and local JWT rotation passed. The release-image check and team review remain open. [Phase 4 checklist](../Architecture_Phase2/ke-hoach-trien-khai.md#phase-4--verification-and-delivery--2527-november)
 
 ## 1. Sessions concurrency
@@ -53,4 +55,4 @@ python -m pytest -q -rs tests/foundation/test_telemetry.py tests/integration/tes
 python -m pytest -q -rs --junitxml=artifacts/member1-phase4/access-regression.xml
 ```
 
-The latest full run recorded **461 passed and 12 skipped**. The skipped cases require Locust, which was unavailable locally. Ruff lint, Ruff format, and the architecture checker passed. The local HTTPS and rotation results are in `artifacts/member1-phase4/https-credentials.json`. The `artifacts/` directory is Git-ignored. [Compose HTTPS setup](../cai-dat-va-tai.md#https-với-postgresql) · [Member 3’s ingress evidence](phase4-member3.md#demo-qua-https)
+The latest full run recorded **461 passed and 12 skipped**. The skipped cases require Locust, which was unavailable locally. Ruff lint, Ruff format, and the architecture checker passed. The local HTTPS and rotation results are in `artifacts/member1-phase4/https-credentials.json`. The `artifacts/` directory is Git-ignored. [Compose HTTPS setup](../cai-dat-va-tai.md#luồng-chạy-chính) · [Member 3’s ingress evidence](phase4-member3.md#demo-qua-https)

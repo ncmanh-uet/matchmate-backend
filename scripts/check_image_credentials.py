@@ -28,10 +28,15 @@ def contains_credentials(stream, credentials: tuple[bytes, ...]) -> bool:
     return False
 
 
-def check_image(archive: Path, signing_key: bytes, database_url: bytes = b"") -> None:
+def check_image(
+    archive: Path,
+    signing_key: bytes,
+    database_url: bytes = b"",
+    database_password: bytes = b"",
+) -> None:
     if len(signing_key) < 32:
         raise ValueError("The credential check requires a runtime JWT key of at least 32 bytes")
-    credentials = (signing_key, database_url) if database_url else (signing_key,)
+    credentials = tuple(value for value in (signing_key, database_url, database_password) if value)
 
     with tarfile.open(archive, "r:*") as image:
         manifest = json.load(image.extractfile("manifest.json"))
@@ -74,17 +79,14 @@ def main() -> None:
     parser.add_argument("archive", type=Path, help="File produced by docker image save")
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
     args = parser.parse_args()
-    settings = dotenv_values(args.env_file, interpolate=False)
-    signing_key = (settings.get("JWT_SECRET_KEY") or "").encode("utf-8")
-    database_url = (
-        getenv("MATCHMATE_DOCKER_DATABASE_URL")
-        or settings.get("MATCHMATE_DOCKER_DATABASE_URL")
-        or getenv("DATABASE_URL")
-        or settings.get("DATABASE_URL")
-        or ""
+    settings = dotenv_values(args.env_file)
+    signing_key = (getenv("JWT_SECRET_KEY") or settings.get("JWT_SECRET_KEY") or "").encode("utf-8")
+    database_url = (getenv("DATABASE_URL") or settings.get("DATABASE_URL") or "").encode("utf-8")
+    database_password = (
+        getenv("POSTGRES_PASSWORD") or settings.get("POSTGRES_PASSWORD") or ""
     ).encode("utf-8")
     try:
-        check_image(args.archive, signing_key, database_url)
+        check_image(args.archive, signing_key, database_url, database_password)
     except ValueError as error:
         parser.exit(1, f"{error}\n")
     print("Image configuration and layer credential checks passed.")

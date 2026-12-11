@@ -1,5 +1,7 @@
 # Phase 3 · Bàn giao Member 2
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Ngày 03/12/2026 · Tích hợp PostgreSQL trên nền `main` tại `726dfe6`.
 
 ## Migration và nhập lịch sử SQLite
@@ -41,7 +43,7 @@ Các ca kiểm thử bao gồm ID được cấp sau import, lịch sử và rà
 
 ## Triển khai qua HTTPS
 
-Stack ingress chạy theo thứ tự PostgreSQL sẵn sàng → tác vụ Alembic `migrate` thành công → API sẵn sàng → Nginx. API và `migrate` truy cập PostgreSQL qua mạng database nội bộ. Nginx gọi API qua mạng backend riêng. `/health` kiểm tra tiến trình, `/ready` kiểm tra DB. PostgreSQL dùng statement timeout 1 giây cho truy vấn readiness và Compose đặt timeout 2 giây ở phía HTTP client. [Compose PostgreSQL](../../compose.ingress.postgres.yaml) · [Hướng dẫn HTTPS](../cai-dat-va-tai.md#https-với-postgresql)
+Stack ingress chạy theo thứ tự PostgreSQL sẵn sàng → tác vụ Alembic `migrate` thành công → API sẵn sàng → Nginx. API và `migrate` truy cập PostgreSQL qua mạng database nội bộ. Nginx gọi API qua mạng backend riêng. `/health` kiểm tra tiến trình, `/ready` kiểm tra DB. PostgreSQL dùng statement timeout 1 giây cho truy vấn readiness và Compose đặt timeout 2 giây ở phía HTTP client. [Compose PostgreSQL](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.ingress.postgres.yaml) · [Hướng dẫn HTTPS](../cai-dat-va-tai.md#luồng-chạy-chính)
 
 Khi có image release, đặt `MATCHMATE_API_IMAGE` thành tham chiếu có digest `repository@sha256:…`, pull image đó rồi chạy Compose với `up -d --wait --no-build`. Khi chạy CI, workflow build một lần và đối chiếu image ID của hai container `migrate` và `api` với image đã build trước khi kiểm thử HTTPS. [Workflow CI](../../.github/workflows/ci.yml)
 

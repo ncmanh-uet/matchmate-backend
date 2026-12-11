@@ -10,4 +10,6 @@ _session_factory = create_session_factory(engine)
 
 def provide_discovery_service() -> DiscoveryService:
     uow = SqlAlchemyUnitOfWork(_session_factory, DatabaseBusyError)
-    return DiscoveryService(uow=uow, clock=SystemClock(), repository=SessionSearchRepository(uow))
+    session_repository = SessionSearchRepository(uow)
+    clock = SystemClock()
+    return DiscoveryService(uow=uow, clock=clock, repository=session_repository)

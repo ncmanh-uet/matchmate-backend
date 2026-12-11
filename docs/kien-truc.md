@@ -1,6 +1,6 @@
 # Kiến trúc và dữ liệu MatchMate
 
-Backend chạy trên Python 3.11+, FastAPI, Pydantic và SQLAlchemy. SQLite dùng cho demo và kiểm thử hồi quy. PostgreSQL dùng cho luồng ghi đồng thời và kiểm chứng khóa hàng.
+Backend chạy trên Python 3.11+, FastAPI, Pydantic và SQLAlchemy. Luồng chạy chính dùng Nginx HTTPS → API → PostgreSQL trong một `compose.yaml`. SQLite phục vụ kiểm thử hồi quy và nhập dữ liệu lịch sử. API và PostgreSQL nằm trong mạng nội bộ, chỉ Nginx công bố cổng.
 
 ## Cấu trúc code
 

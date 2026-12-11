@@ -11,9 +11,13 @@ class Settings:
     access_token_expire_seconds: int
 
 
-def load_settings() -> Settings:
-    env_path = Path(__file__).resolve().parent.parent / ".env"
+def load_environment() -> None:
+    env_path = Path(__file__).resolve().parents[2] / ".env"
     load_dotenv(env_path, override=False)
+
+
+def load_settings() -> Settings:
+    load_environment()
 
     secret = os.environ.get("JWT_SECRET_KEY", "")
     algorithm = os.environ.get("JWT_ALGORITHM", "HS256")

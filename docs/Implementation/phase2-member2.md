@@ -1,5 +1,7 @@
 # Phase 2 · Bàn giao của Member 2
 
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Member 2 phụ trách kết nối SQLite và PostgreSQL, migration, nhập dữ liệu, Unit of Work và cấu hình chạy. Đợt refactor ngày 02/12/2026 chuyển phần dùng chung sang `src/common/` và đặt ORM model cạnh module sở hữu bảng.
 
 ## Kết nối và lược đồ
@@ -42,7 +44,7 @@ python -m scripts.import_sqlite_to_postgres --source "$sourceDir/migration-sourc
 
 Bộ mẫu có `venues=1`, `users=3`, `sessions=1`, `participations=4` và `matching_requests=3`. Nếu nhập lại, tạo DB đích trống, trỏ `DATABASE_URL` đến DB đó rồi chạy migration trước.
 
-Khởi tạo JWT secret bằng `python -m scripts.init_env` nếu cần. Sau đó chạy `python -m uvicorn src.main:app --host 127.0.0.1 --port 8000` trong cùng shell. Docker, Compose ingress, script demo và runner đo tải dùng cùng điểm khởi động. [Dockerfile](../../Dockerfile) · [Compose ingress](../../compose.ingress.yaml)
+Khởi tạo JWT secret bằng `python -m scripts.init_env` nếu cần. Sau đó chạy `python -m uvicorn src.main:app --host 127.0.0.1 --port 8000` trong cùng shell. Docker, Compose ingress, script demo và runner đo tải dùng cùng điểm khởi động. [Dockerfile](../../Dockerfile) · [Compose ingress](https://github.com/ncmanh-uet/matchmate-backend/blob/7482d98/compose.ingress.yaml)
 
 `GET /health` kiểm tra tiến trình API. `GET /ready` chạy `SELECT 1` và trả `503 DATABASE_UNAVAILABLE` nếu kết nối hoặc truy vấn lỗi. PostgreSQL áp dụng statement timeout 1 giây riêng cho truy vấn này. Healthcheck của Compose dùng `/ready` với thời hạn 2 giây ở phía client. [Điểm khởi động](../../src/main.py) · [Compose](../../compose.yaml)
 

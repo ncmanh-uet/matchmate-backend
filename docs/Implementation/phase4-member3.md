@@ -1,5 +1,9 @@
 # Phase 4 · Nghiệm thu Member 3
 
+Cập nhật ngày 11/12/2026: đã gom luồng chạy vào một Compose PostgreSQL, kiểm lại HTTPS, che dữ liệu, mã tương quan và image ứng viên. Bộ test đầy đủ đạt 520, không bỏ qua test nào. Leader chốt báo cáo A/C và audit ở mức đề xuất. Xem [bàn giao tích hợp cuối](phase4-final.md); các số đo cũ bên dưới thuộc các lần kiểm tra trước.
+
+> Các lệnh Compose mang tên phase/member trong tài liệu này ghi cấu hình lịch sử. Luồng chạy hiện tại dùng một [compose.yaml](../../compose.yaml), xem [hướng dẫn vận hành](../cai-dat-va-tai.md).
+
 Ngày 06/12/2026. Kiểm thử trên mốc tích hợp `5947878` cùng các thay đổi Phase 4 trong bản bàn giao này. Phạm vi gồm Catalog, Discovery, Matching, ranh giới module và cổng HTTPS.
 
 ## Matching và Discovery
@@ -21,11 +25,11 @@ python -m scripts.check_architecture
 
 ## Demo qua HTTPS
 
-Khởi động stack PostgreSQL mới theo hướng dẫn rồi chạy hai lệnh từ gốc repo. Hai lệnh dùng chứng chỉ local trong `artifacts/ingress-tls/fullchain.pem`. [Khởi động ingress và seed](../cai-dat-va-tai.md#https-với-postgresql)
+Khởi động stack PostgreSQL mới theo hướng dẫn rồi chạy hai lệnh từ gốc repo. Hai lệnh dùng chứng chỉ local trong `artifacts/ingress-tls/fullchain.pem`. [Khởi động ingress và seed](../cai-dat-va-tai.md#luồng-chạy-chính)
 
 ```powershell
 python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem
-python -m scripts.check_ingress --compose-file compose.ingress.yaml --compose-file compose.ingress.postgres.yaml
+python -m scripts.check_ingress --compose-file compose.yaml
 ```
 
 Ở bước 2a, `GET /sessions?host_me=true` trả cùng danh sách rỗng trước và sau ba lệnh Matching. Các lệnh Matching tạo nhu cầu, thay thế bằng ID mới và trả gợi ý. Ở bước 4, sau `POST /sessions`, Discovery thấy đúng kèo mới. Discovery dùng giao dịch đọc và trả DTO. Matching dùng giao dịch ghi và gọi first-valid trước khi commit. [Demo HTTP](../../scripts/demo.py) · [Discovery service](../../src/modules/discovery/services/sessions.py) · [Matching service](../../src/modules/matching/services/requests.py)

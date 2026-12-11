@@ -2,7 +2,7 @@
 
 Backend REST API cho người chơi cầu lông. Người chơi tìm sân và kèo theo quận, xin vào kèo và chờ host duyệt. Ai chưa chọn được kèo gửi nhu cầu để nhận gợi ý nhóm 2 hoặc 4 người.
 
-Backend của bài tập lớn môn Kiến trúc phần mềm (UET). Dự án dùng Python 3.11+, FastAPI, SQLAlchemy, SQLite hoặc PostgreSQL và Docker.
+Backend của bài tập lớn môn Kiến trúc phần mềm (UET). Dự án dùng Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL và Docker. SQLite phục vụ kiểm thử hồi quy và nhập dữ liệu lịch sử.
 
 ## API
 
@@ -28,24 +28,26 @@ Backend của bài tập lớn môn Kiến trúc phần mềm (UET). Dự án d�
 
 Backend có năm module trong `src/modules/`. Mỗi module có router, service và repository. Catalog tìm sân, Discovery tìm kèo, Matching tạo nhu cầu và chọn nhóm. Mỗi service dùng một Unit of Work cho các lần đọc, ghi và khóa trong cùng thao tác.
 
-Chi tiết ở [docs/kien-truc.md](docs/kien-truc.md).
+Chi tiết ở [docs/kien-truc.md](docs/kien-truc.md). Kết quả kiểm thử và phạm vi bàn giao mới nhất ở [bàn giao tích hợp ngày 11/12](docs/Implementation/phase4-final.md).
 
-Xem [bàn giao PostgreSQL của Member 2](docs/Implementation/phase3-member2.md), [nghiệm thu Phase 4 của Member 3](docs/Implementation/phase4-member3.md) và [cách chạy HTTPS với PostgreSQL](docs/cai-dat-va-tai.md#https-với-postgresql).
+Xem [bàn giao PostgreSQL của Member 2](docs/Implementation/phase3-member2.md), [nghiệm thu Phase 4 của Member 3](docs/Implementation/phase4-member3.md) và [cách chạy HTTPS với PostgreSQL](docs/cai-dat-va-tai.md#luồng-chạy-chính).
 
 ## Chạy
 
 Cần Docker, Docker Compose và Python 3 (để tạo file cấu hình):
 
 ```bash
-python3 -m scripts.init_env
-docker compose build
-docker compose run --rm api python -m scripts.seed
-docker compose up -d
+python -m scripts.init_env
+python -m scripts.prepare_ingress_tls
+docker compose up --build -d --wait
+docker compose exec -T api python -m scripts.seed
 ```
 
-Swagger ở http://localhost:8000/docs. Chạy không dùng Docker, demo và kiểm thử tải ở [docs/cai-dat-va-tai.md](docs/cai-dat-va-tai.md).
+Một file `compose.yaml` chạy Nginx HTTPS → API → PostgreSQL. Compose chạy migration trước API. `init_env` tạo hoặc bổ sung `.env` ở gốc repo và chuyển các biến DB mang tên thành viên sang `POSTGRES_*`. Lệnh tạo TLS dùng OpenSSL, chạy lần đầu với thư mục chứng chỉ trống.
+
+Swagger ở https://localhost:8443/docs. Trình duyệt cần tin cậy chứng chỉ local. Hướng dẫn kiểm thử, backup/restore và chính sách audit ở [docs/cai-dat-va-tai.md](docs/cai-dat-va-tai.md).
 
 ```bash
-python -m scripts.demo --step   # demo toàn luồng bằng HTTP thật
+python -m scripts.demo --base-url https://localhost:8443 --ca artifacts/ingress-tls/fullchain.pem --step
 python -m pytest -q             # kiểm thử
 ```

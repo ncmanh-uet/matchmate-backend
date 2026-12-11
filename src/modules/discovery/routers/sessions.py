@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -6,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from src.common.dependencies import provide_optional_user_id
 from src.common.enums import rank_to_skill, skill_to_rank
 from src.common.records import SessionRecord
-from src.common.schemas import ErrorResponse, PageResult, SessionSummary
+from src.common.schemas import ErrorResponse, PageResult, PlayerSummary, SessionSummary, VenueView
 from src.modules.discovery.dependencies import provide_discovery_service
 from src.modules.discovery.records import SessionSearchInput
 from src.modules.discovery.schemas import SessionQuery
@@ -31,12 +30,33 @@ def to_session_search_input(query: SessionQuery) -> SessionSearchInput:
 
 
 def to_session_response(record: SessionRecord) -> SessionSummary:
-    values = asdict(record)
-    # Repository giữ rank số; chỉ đổi sang mã trình ở biên API.
-    values["host"]["skill_level"] = rank_to_skill(values["host"]["skill_level"])
-    for field in ("min_level", "max_level"):
-        values[field] = rank_to_skill(values[field])
-    return SessionSummary.model_validate(values)
+    # Repository dùng rank số; API trả mã trình giống schema trong KTPM.
+    host_response = PlayerSummary(
+        id=record.host.id,
+        display_name=record.host.display_name,
+        skill_level=rank_to_skill(record.host.skill_level),
+        gender=record.host.gender,
+    )
+    venue_response = VenueView.model_validate(record.venue)
+    return SessionSummary(
+        id=record.id,
+        title=record.title,
+        host=host_response,
+        venue=venue_response,
+        starts_at=record.starts_at,
+        ends_at=record.ends_at,
+        play_type=record.play_type,
+        capacity=record.capacity,
+        fee_male_vnd=record.fee_male_vnd,
+        fee_female_vnd=record.fee_female_vnd,
+        min_level=rank_to_skill(record.min_level),
+        max_level=rank_to_skill(record.max_level),
+        gender_policy=record.gender_policy,
+        status=record.status,
+        display_status=record.display_status,
+        accepted_count=record.accepted_count,
+        remaining_capacity=record.remaining_capacity,
+    )
 
 
 router = APIRouter(tags=["Discovery"])

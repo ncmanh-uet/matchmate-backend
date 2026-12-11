@@ -1,4 +1,4 @@
-from functools import partial
+from sqlalchemy.orm import Session
 
 from src.common.database import create_session_factory, engine
 from src.common.errors import DatabaseBusyError
@@ -15,13 +15,25 @@ _session_factory = create_session_factory(engine)
 
 def provide_matching_service() -> MatchingService:
     uow = SqlAlchemyUnitOfWork(_session_factory, DatabaseBusyError)
-    profiles = SqlAlchemyPlayerProfileReader(lambda: uow.session)
+
+    def get_session() -> Session:
+        # Hàm được repository gọi khi service đã mở transaction.
+        return uow.session
+
+    def lock_matching_user(user_id: int) -> bool:
+        return lock_user(uow, user_id)
+
+    matching_repository = MatchingRepository(uow)
+    # Cùng reader triển khai cả đọc một hồ sơ và đọc theo lô.
+    profile_reader = SqlAlchemyPlayerProfileReader(get_session)
+    venue_reader = VenueRepository(get_session)
+    clock = SystemClock()
     return MatchingService(
         uow=uow,
-        clock=SystemClock(),
-        matching_repo=MatchingRepository(uow),
-        profile_reader=profiles,
-        profiles_reader=profiles,
-        venues=VenueRepository(lambda: uow.session),
-        lock_user=partial(lock_user, uow),
+        clock=clock,
+        matching_repo=matching_repository,
+        profile_reader=profile_reader,
+        profiles_reader=profile_reader,
+        venues=venue_reader,
+        lock_user=lock_matching_user,
     )

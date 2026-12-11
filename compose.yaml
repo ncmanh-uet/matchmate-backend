@@ -1,26 +1,114 @@
+name: ${COMPOSE_PROJECT_NAME:-matchmate}
+
 services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run python -m scripts.init_env first}
+      POSTGRES_USER: ${POSTGRES_USER:-matchmate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python -m scripts.init_env first}
+      TZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - lock_timeout=${POSTGRES_LOCK_TIMEOUT_MS:-5000}ms
+      - -c
+      - statement_timeout=${POSTGRES_STATEMENT_TIMEOUT_MS:-15000}ms
+
+  migrate:
+    image: ${MATCHMATE_API_IMAGE:-matchmate-api:local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Run python -m scripts.init_env first}
+    command: [python, -m, alembic, upgrade, head]
+    networks:
+      - database
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build: .
-    ports:
-      - "127.0.0.1:8000:8000"
+    image: ${MATCHMATE_API_IMAGE:-matchmate-api:local}
     environment:
-      DATABASE_URL: sqlite:////app/data/matchmate.db
+      DATABASE_URL: ${DATABASE_URL:?Run python -m scripts.init_env first}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run python -m scripts.init_env first}
       JWT_ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
-      SQLITE_BUSY_TIMEOUT_MS: ${SQLITE_BUSY_TIMEOUT_MS:-5000}
-    volumes:
-      - matchmate_data:/app/data
+      POSTGRES_LOCK_TIMEOUT_MS: ${POSTGRES_LOCK_TIMEOUT_MS:-5000}
+      POSTGRES_STATEMENT_TIMEOUT_MS: ${POSTGRES_STATEMENT_TIMEOUT_MS:-15000}
+    command:
+      - python
+      - -m
+      - uvicorn
+      - src.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+      - --no-access-log
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - ${MATCHMATE_PROXY_IP:-10.253.20.2}
+    networks:
+      backend:
+        ipv4_address: ${MATCHMATE_API_IP:-10.253.20.3}
+      database:
     healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"
-      interval: 15s
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
       timeout: 3s
-      start_period: 5s
-      retries: 3
+      retries: 12
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  ingress:
+    image: nginx:stable-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
+    environment:
+      MATCHMATE_HTTPS_PORT: ${MATCHMATE_HTTPS_PORT:-8443}
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+      NGINX_ENVSUBST_FILTER: ^MATCHMATE_HTTPS_PORT$
+    ports:
+      - "${MATCHMATE_BIND_HOST:-127.0.0.1}:${MATCHMATE_HTTP_PORT:-8080}:80"
+      - "${MATCHMATE_BIND_HOST:-127.0.0.1}:${MATCHMATE_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - ${MATCHMATE_TLS_DIR:-./artifacts/ingress-tls}:/etc/nginx/tls:ro
+    networks:
+      frontend:
+      backend:
+        ipv4_address: ${MATCHMATE_PROXY_IP:-10.253.20.2}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, nginx, -t]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
 volumes:
-  matchmate_data:
+  postgres_data:
+
+networks:
+  frontend:
+  database:
+    internal: true
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${MATCHMATE_BACKEND_SUBNET:-10.253.20.0/24}
