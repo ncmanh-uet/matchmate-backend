@@ -78,7 +78,7 @@ Trong mã hiện tại, service gọi trực tiếp `rules.find_group()`. Mức 
 
 Service sở hữu thời điểm mở transaction và commit. Dependency tập trung vào lắp ghép. Các repository tham gia một use case dùng chung session và transaction. Sessions gọi port `MatchingRequestWriter` để đóng nhu cầu trùng lịch, được nối với adapter SQLAlchemy ở dependency.
 
-Repository, Unit of Work, DTO, DI và các port là các pattern được kế thừa rồi áp dụng nhất quán hơn. Architecture checker kiểm tra import giữa các tầng, truy cập phần nội bộ của module và vòng phụ thuộc giữa module. [Ports](src/common/ports.py) · [Wiring Sessions](src/modules/sessions/dependencies.py)
+Repository, Unit of Work, DTO, DI và các port là các pattern được kế thừa rồi áp dụng nhất quán hơn. [Ports](src/common/ports.py) · [Wiring Sessions](src/modules/sessions/dependencies.py)
 
 ### 4.4. Reverse Proxy và Rate Limiting tại ingress
 
