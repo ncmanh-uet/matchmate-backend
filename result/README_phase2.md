@@ -64,7 +64,7 @@ Client → Nginx HTTPS → FastAPI → PostgreSQL
 
 Trong mỗi module, `routers/` xử lý HTTP, `services/` điều phối ca sử dụng, `rules.py` chứa quy tắc nghiệp vụ và `repositories/` thực hiện truy cập dữ liệu. `records.py` chứa dữ liệu Python, `schemas.py` mô tả request/response và `dependencies.py` lắp ghép đối tượng. Các module có ORM model tại nơi sở hữu dữ liệu. [Cấu trúc hiện tại](../docs/kien-truc.md)
 
-PostgreSQL là cơ sở dữ liệu của luồng triển khai chính. SQLite tiếp tục phục vụ hồi quy và nhập dữ liệu lịch sử. Compose khởi động PostgreSQL, chạy migration Alembic, khởi động API rồi đưa Nginx vào phục vụ. [Cấu hình triển khai](../compose.yaml)
+PostgreSQL là cơ sở dữ liệu của luồng triển khai chính. Compose khởi động PostgreSQL, chạy migration Alembic, khởi động API rồi đưa Nginx vào phục vụ. [Cấu hình triển khai](../compose.yaml)
 
 ## 4. Pattern và cách tổ chức được bổ sung, hoàn thiện
 
@@ -189,15 +189,3 @@ Phạm vi phục hồi đã kiểm là môi trường cục bộ với dữ li�
 #### Kiểm thử tích hợp
 
 Báo cáo tích hợp ngày 11/12 ghi nhận **520 test đạt, 0 lỗi, 0 bỏ qua**, bao gồm SQLite và PostgreSQL thực. Ruff lint, format và checker kiến trúc đạt. Đây là kết quả hồi quy tích hợp được ghi nhận riêng với đợt 2.004 ca cạnh tranh ngày 06/12. [Báo cáo kiểm thử tích hợp](../docs/Implementation/phase4-final.md#kiểm-thử-chức-năng-và-bảo-mật)
-
-## 7. Gợi ý trình bày trực tiếp
-
-**Mở đầu.** “Bản cũ đã có phân lớp, Repository và Unit of Work. Khi đo tải ghi đồng thời, SQLite xuất hiện tranh chấp quyền ghi và Matching mất nhiều thời gian xét tổ hợp. Nhóm tập trung cải tiến ranh giới module, quản lý transaction, khóa theo tài nguyên và thuật toán chọn nhóm.”
-
-**Trình bày thiết kế.** Giới thiệu năm module, chỉ ra đường đọc Discovery và đường ghi Matching, sau đó đi qua một luồng duyệt có khóa session, khóa người chơi, kiểm sức chứa và đóng Matching trong cùng giao dịch.
-
-**Trình bày hiệu năng nghiệp vụ.** Bắt đầu bằng Lifecycle hoàn tất 50/100 người dùng, tiếp đến Matching tăng throughput thành công 65–79% và giảm p95 88–91% ở 100 người dùng. Nêu cả Read có throughput gần như giữ nguyên và p95 tăng. Giải thích điều kiện benchmark và phạm vi so sánh A/C.
-
-**Chuyển sang triển khai.** “Phần benchmark vừa rồi cho thấy bản mới xử lý tải nghiệp vụ ra sao. Tiếp theo, em trình bày cách nhóm triển khai HTTPS, giới hạn lưu lượng ở cổng vào và kiểm chứng phục hồi khi PostgreSQL gặp sự cố.”
-
-**Minh họa bằng chứng.** Mở kết quả smoke test `429`, chỉ ra thứ tự migration → API trong Compose, sau đó trình bày backup/restore và kết quả readiness khi mất DB. Gắn từng kết quả với ngày nghiệm thu và dữ liệu thử tương ứng.
