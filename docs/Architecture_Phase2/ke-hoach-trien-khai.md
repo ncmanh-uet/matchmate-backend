@@ -34,21 +34,21 @@ Implementation checkboxes below were reconciled against the member handoffs and 
 
 Phase 1 closed on 19 November 2026. The [consolidated Phase 1 report](../Implementation/phase1.md) records the contracts, fixtures, test evidence, and operational decisions.
 
-**Member 1 — Application transactions**
+**Member 1 - Application transactions**
 
 - [x] Trace where transactions currently start and commit in Auth and Sessions. List the lifecycle commands and the invariants each command must preserve.
 - [x] Run the existing lifecycle and Auth tests. Capture expected responses for invalid payloads, unauthenticated callers, duplicate requests, and repeated withdraw/cancel. Identify where a commit failure needs a regression test.
 - [x] Agree with Member 2 on the Unit of Work and the operations for locking sessions and users. Own the application-facing contract in `app/domain/ports.py` and the Sessions contracts.
 - [x] Inventory Identity's profile consumers and existing route access rules, including public searches with authenticated modes. Agree with Member 3 on the profile DTO and the Catalog venue-status contract needed by Sessions.
 
-**Member 2 — PostgreSQL persistence**
+**Member 2 - PostgreSQL persistence**
 
 - [x] Inspect `app/db/session.py`, `models.py`, `types.py`, and `unit_of_work.py`. List the SQLite-specific engine settings, timestamp type, Boolean checks, and partial indexes that need PostgreSQL equivalents.
 - [x] Start a local PostgreSQL instance. Prepare a SQLite copy with accepted and historical participations and replaced matching requests. Record expected counts and representative values for import verification.
 - [x] Agree on which operations need row locks, how lock timeouts surface through the adapter, and how tests will obtain independent database connections.
 - [x] Sketch the Compose topology and one-shot migration job. Choose a demo backup location outside the application volume/host and record the recovery targets the team will test.
 
-**Member 3 — Matching and Discovery**
+**Member 3 - Matching and Discovery**
 
 - [x] Trace the create-matching command and the venue/session read queries in `app/features/discovery/`. Record current endpoint responses, candidate order, tie-breaking, replacement behavior, and session-detail privacy rules.
 - [x] Prepare matching cases for no candidates, too few candidates, no valid group, and multiple valid groups. Agree with Member 1 on the port for closing overlapping requests inside the caller's Unit of Work.
@@ -56,7 +56,7 @@ Phase 1 closed on 19 November 2026. The [consolidated Phase 1 report](../Impleme
 
 ## Phase 2 · SQLite refactor and PostgreSQL migration trial · 18–20 November
 
-**Member 1 — Application transactions**
+**Member 1 - Application transactions**
 
 - [x] Move adapter construction out of the session router. Have the application use case open and commit its Unit of Work, with dependencies responsible for wiring. Ensure failed commits propagate as errors and mutations roll back.
   - `POST /sessions` now returns `422` for an invalid payload even when the SQLite write lock is held.
@@ -67,14 +67,14 @@ Phase 1 closed on 19 November 2026. The [consolidated Phase 1 report](../Impleme
 - [x] Separate Sessions detail reads from lifecycle commands. Preserve host-only `management` and each viewer's `my_participations`. Declare public/protected route access policies and cover conditional authentication behavior.
   - [Route access policies](../../src/modules/auth/route_access.py) cover every registered HTTP route. Session search requires authentication when `host_me` is true.
 
-**Member 2 — PostgreSQL persistence**
+**Member 2 - PostgreSQL persistence**
 
 - [x] Add PostgreSQL connection configuration and versioned schema migrations. Port the timestamp and Boolean handling, foreign keys, and unique predicates for active participation and matching requests.
 - [x] Import a SQLite copy in foreign-key order, preserve IDs and history, and advance sequences beyond imported values. Compare counts and spot-check timestamps, state, and historical records.
 - [x] Prepare real PostgreSQL test fixtures and implement the lock primitives against the agreed contract. Provide startup and migration commands for the other members.
 - [x] Keep queries and row locks in persistence adapters. Reuse mappers to return domain values and DTOs, and configure bounded pool, lock, and statement timeouts with dialect-appropriate error handling.
 
-**Member 3 — Matching and Discovery**
+**Member 3 - Matching and Discovery**
 
 - [x] Extract the first-valid Strategy into a pure function or class with deterministic candidate ordering. Use the cases from Phase 1 to verify the same selected group and the same no-match responses.
 - [x] Separate matching mutation code from Discovery's read path. Supply the matching writer implementation using the caller's transaction. Verify Discovery DTOs and privacy behavior.
@@ -90,14 +90,14 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 ## Phase 3 · PostgreSQL integration · 23–24 November
 
-**Member 1 — Application transactions**
+**Member 1 - Application transactions**
 
 - [x] Wire locks into join, approve/reject, and withdraw in session-then-user order. For cancellation, take the session lock first, then lock affected users by ascending ID. For creation, lock the host user before checking overlap and inserting the new session.
 - [x] Re-read time and relevant database state after locking. Check authorization, status, available places, and schedule overlap before writing. Include matching closure in the create/approve transaction.
 - [x] Run the first PostgreSQL lifecycle race checks with Member 2's fixtures and review the committed state after both requests finish.
 - [x] Verify the Sessions detail response on PostgreSQL reads a consistent snapshot when it combines queries. Add route-policy coverage that fails when a new endpoint lacks an access declaration. Verify backend JWT and host/owner checks protect mutations behind ingress.
 
-**Member 2 — PostgreSQL persistence**
+**Member 2 - PostgreSQL persistence**
 
 - [x] Connect the application to PostgreSQL through environment configuration. Verify lock calls use the same database transaction as the mutation, and confirm lock timeout and rollback behavior with independent connections.
 - [x] Add a reproducible migration and startup smoke test to the existing Compose/CI setup. Run the import on a fresh database and confirm a new insert receives a valid ID after import.
@@ -106,7 +106,7 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 [Member 2 handoff and local verification · 3 December 2026](../Implementation/phase3-member2.md)
 
-**Member 3 — Matching and Discovery**
+**Member 3 - Matching and Discovery**
 
 - [x] Acquire the same user lock in matching creation, check the user's accepted schedule, and replace the active request within one transaction. Keep overlapping-request closure in the caller's Unit of Work.
 - [x] Run the HTTP suggestion corpus on SQLite and PostgreSQL. Test matching against session creation and approval on both databases, then check that the final committed state has no conflicting active matching request.
@@ -118,7 +118,7 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
 
 ## Phase 4 · Verification and delivery · 25–27 November
 
-**Member 1 — Application transactions**
+**Member 1 - Application transactions**
 
 - [x] Complete the last-slot and same-user overlap race repetitions. Also test approve versus cancel/withdraw, create-session versus approve, and a lock wait that crosses the session start time.
   - On 6 December 2026, PostgreSQL 16.15 passed 1,000 runs of each booking race and all four additional lifecycle checks. The 2,004 tests recorded zero capacity violations, overlapping `ACCEPTED` bookings, or infrastructure timeouts. The local JUnit report is `artifacts/member1-phase4/concurrency-postgres.xml`. [Sessions concurrency tests](../../tests/sessions/test_concurrency.py)
@@ -132,13 +132,13 @@ demo evidence, and the Identity reader/wiring support. PostgreSQL validation con
   - The local HTTPS check used Nginx and Uvicorn with synthetic credentials and exercised sign-in, JWT rejection, an injected `500`, and key rotation. The API and ingress logs and error responses excluded the synthetic private values. Evidence is in `artifacts/member1-phase4/https-credentials.json` and `artifacts/member1-phase4/access-and-logs.xml`.
   - On 7 December, Member 3 reviewed redaction and request correlation for key rotation and mutation auditing. The candidate image passed the credential check on local Docker. On 11 December, the leader accepted audit as a proposal within the delivery scope; persistent storage and a lookup API are not implemented. [Operations runbook](../cai-dat-va-tai.md#luân-chuyển-khóa-jwt-và-audit-thao-tác-ghi) · [Member 3 evidence](../Implementation/phase4-member3.md#kiểm-tra-sau-khi-tích-hợp-main-ngày-07122026)
 
-**Member 2 — PostgreSQL persistence**
+**Member 2 - PostgreSQL persistence**
 
 - [x] Re-run migration and integrity checks from a clean database with representative history. Check foreign keys, partial index predicates, timestamp round-trips, and sequences. Save a backup, restore it into a second database, and smoke-test the restored data.
 - [x] Submit migration/setup and backup/restore commands, verification results, and recorded restore time.
 - [x] On the demo stack, interrupt the DB, observe readiness and rollback, restart the API after the DB recovers, and rehearse application rollback against a compatible schema. Record detection, restart, and recovery times. Keep the restore target separate from the backup source. [Local outage and image rollback evidence](../Implementation/phase4-member2.md#diễn-tập-mất-postgresql-và-quay-lui-image)
 
-**Member 3 — Matching and Discovery**
+**Member 3 - Matching and Discovery**
 
 - [x] Re-run Strategy parity, repeated-request, privacy, and architecture tests on the integrated build. Check that a failed matching replacement preserves the prior request and that a successful booking closes only the overlapping active request.
 - [x] Submit matching test evidence and demo how the Discovery query and Matching command paths are separated.

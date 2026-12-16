@@ -160,15 +160,15 @@ Quy tắc kiểm chứng: không import API/ORM trong application/domain; không
 
 ### 4.1. Cốt lõi Phase 2
 
-**Repository + Unit of Work + Data Mapper — kế thừa và chuẩn hóa.** Repository biểu đạt thao tác nghiệp vụ (`count_accepted`, `has_overlap`), không ép vào generic CRUD repository. UoW bao toàn bộ use case; mapper trả DTO/entity thuần; repository flush khi cần nhưng không commit. Mục tiêu: atomicity và thay adapter mà không đưa SQL vào nghiệp vụ.
+**Repository + Unit of Work + Data Mapper - kế thừa và chuẩn hóa.** Repository biểu đạt thao tác nghiệp vụ (`count_accepted`, `has_overlap`), không ép vào generic CRUD repository. UoW bao toàn bộ use case; mapper trả DTO/entity thuần; repository flush khi cần nhưng không commit. Mục tiêu: atomicity và thay adapter mà không đưa SQL vào nghiệp vụ.
 
-**Dependency Injection / Ports and Adapters — hoàn thiện nền tảng đã có.** Port do phía sử dụng định nghĩa; composition root inject adapter. Chuẩn hóa `Clock`, `PlayerProfileReader`, repository và matching writer. Lợi ích: unit test độc lập framework. Chi phí: thêm contract, cần tránh tạo interface cho mọi hàm.
+**Dependency Injection / Ports and Adapters - hoàn thiện nền tảng đã có.** Port do phía sử dụng định nghĩa; composition root inject adapter. Chuẩn hóa `Clock`, `PlayerProfileReader`, repository và matching writer. Lợi ích: unit test độc lập framework. Chi phí: thêm contract, cần tránh tạo interface cho mọi hàm.
 
-**Strategy — bổ sung cho matching.** Tách `MatchingStrategy.suggest(caller, request, candidates)` thuần Python. Strategy mặc định giữ đúng thuật toán first-valid hiện hành. Strategy xếp hạng theo độ gần trình độ chỉ là thử nghiệm sau, có version và test riêng, không tự đổi hành vi API. Không cần factory framework; chọn strategy qua cấu hình ở composition root.
+**Strategy - bổ sung cho matching.** Tách `MatchingStrategy.suggest(caller, request, candidates)` thuần Python. Strategy mặc định giữ đúng thuật toán first-valid hiện hành. Strategy xếp hạng theo độ gần trình độ chỉ là thử nghiệm sau, có version và test riêng, không tự đổi hành vi API. Không cần factory framework; chọn strategy qua cấu hình ở composition root.
 
-**Policy/Specification đơn giản — gom luật eligibility.** Dùng hàm/đối tượng thuần cho giới tính, trình độ, khoảng thời gian và ngân sách, tái sử dụng khi phù hợp giữa Sessions và Matching. Phải giữ khác biệt: matching dùng rank spread và ngân sách toàn nhóm; session dùng khoảng min/max của host. Không cưỡng ép hai luật khác nhau thành một predicate.
+**Policy/Specification đơn giản - gom luật eligibility.** Dùng hàm/đối tượng thuần cho giới tính, trình độ, khoảng thời gian và ngân sách, tái sử dụng khi phù hợp giữa Sessions và Matching. Phải giữ khác biệt: matching dùng rank spread và ngân sách toàn nhóm; session dùng khoảng min/max của host. Không cưỡng ép hai luật khác nhau thành một predicate.
 
-**CQRS ở mức logic — tách command/query, cùng DB.** Command giữ transaction/invariant; query trả DTO tối ưu bằng join/aggregate. Không có replica hoặc projection bất đồng bộ nên chưa tự tạo eventual consistency. Đây là mức áp dụng tối thiểu, không phải CQRS phân tán đầy đủ.
+**CQRS ở mức logic - tách command/query, cùng DB.** Command giữ transaction/invariant; query trả DTO tối ưu bằng join/aggregate. Không có replica hoặc projection bất đồng bộ nên chưa tự tạo eventual consistency. Đây là mức áp dụng tối thiểu, không phải CQRS phân tán đầy đủ.
 
 **Gatekeeper / Gateway Offloading ở mức vừa đủ.** Reverse proxy lo TLS, giới hạn body/tần suất và request timeout. Backend vẫn kiểm JWT và quyền đối tượng; không tin header user do client tự gửi. Không cần mua hoặc dựng nền tảng API Gateway riêng cho một backend.
 

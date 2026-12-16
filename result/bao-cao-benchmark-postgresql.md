@@ -20,11 +20,21 @@ Cả hai bài có mức **10/50/100 người dùng ảo**, tốc độ tăng t�
 
 ## 2. Read
 
-Các số dưới đây đọc theo thứ tự **SQLite → PostgreSQL**.
+**SQLite**
 
-- **10 người dùng:** throughput **6,61 → 6,64 req/s**. P95 **13 → 17 ms**, p99 **19 → 20 ms**.
-- **50 người dùng:** throughput **33,17 → 33,04 req/s**. P95 **25 → 32 ms**, p99 **37 → 48 ms**.
-- **100 người dùng:** throughput **65,47 → 65,20 req/s**. P95 **62 → 100 ms**, p99 **120 → 160 ms**.
+| Người dùng | Throughput (req/s) | P95 (ms) | P99 (ms) |
+| ---: | ---: | ---: | ---: |
+| 10 | 6,61 | 13 | 19 |
+| 50 | 33,17 | 25 | 37 |
+| 100 | 65,47 | 62 | 120 |
+
+**PostgreSQL**
+
+| Người dùng | Throughput (req/s) | P95 (ms) | P99 (ms) |
+| ---: | ---: | ---: | ---: |
+| 10 | 6,64 | 17 | 20 |
+| 50 | 33,04 | 32 | 48 |
+| 100 | 65,20 | 100 | 160 |
 
 Cả hai bản hoàn tất cả ba mức tải và có 0 request lỗi trong cửa sổ đo. Kết quả cho thấy hai bản xử lý được gần như cùng số request mỗi giây với cấu hình hiện tại, trong khi các request đọc chậm hơn trên bản PostgreSQL. Bài tải có thời gian chờ giữa các thao tác, nên các mức throughput trên mô tả workload đã chạy. [Kết quả theo cấu hình](read_lifecycle/comparison.csv)
 
@@ -44,10 +54,31 @@ Trong toàn bộ bài Read/Lifecycle, PostgreSQL hoàn thành **6/6 lượt**, g
 
 Bài đo gọi `POST /matching/requests` để ghép kèo đôi. Kịch bản `late-valid` tìm nhóm hợp lệ ở cuối thứ tự ứng viên. Kịch bản `no-solution` nhận phản hồi hợp lệ với `suggestion=null` vì ngân sách ứng viên thấp hơn phí yêu cầu. Cả **36/36 lượt** đo hoàn tất, với **3 lượt cho mỗi bản ở từng mức tải và kịch bản**.
 
-- **10 người dùng:** throughput thay đổi dưới **1,1%**. P95 giảm khoảng **22%** ở cả hai kịch bản, còn p99 tăng **11–17%**. Không có request lỗi.
-- **50 người dùng:** throughput tăng **2,88–3,86%**. P95 giảm **221,38 → 33,37 ms** ở `late-valid` và **153,48 → 30,01 ms** ở `no-solution`. P99 giảm khoảng **95%** ở cả hai kịch bản. Không có request lỗi.
-- **100 người dùng, `late-valid`:** throughput thành công tăng **33,60 → 55,32 req/s** (**+64,63%**). P95 giảm **3.711,70 → 440,12 ms** (**−88,14%**), p99 giảm **5.914,19 → 528,86 ms**. SQLite có **80/6.128 request lỗi** (**1,31%**).
-- **100 người dùng, `no-solution`:** throughput thành công tăng **31,79 → 57,03 req/s** (**+79,37%**). P95 giảm **4.133,81 → 356,75 ms** (**−91,37%**), p99 giảm **6.062,64 → 422,08 ms**. SQLite có **116/5.839 request lỗi** (**1,99%**).
+Throughput, P95 và P99 là trung bình của ba lượt; số request lỗi là tổng của ba lượt trong cửa sổ đo.
+
+**SQLite**
+
+| Người dùng | Kịch bản | Throughput (req/s) | P95 (ms) | P99 (ms) | Request lỗi |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 10 | `late-valid` | 6,50 | 40,34 | 45,94 | 0 |
+| 10 | `no-solution` | 6,50 | 40,31 | 47,25 | 0 |
+| 50 | `late-valid` | 31,56 | 221,38 | 910,22 | 0 |
+| 50 | `no-solution` | 31,89 | 153,48 | 704,15 | 0 |
+| 100 | `late-valid` | 33,60 | 3.711,70 | 5.914,19 | 80/6.128 (1,31%) |
+| 100 | `no-solution` | 31,79 | 4.133,81 | 6.062,64 | 116/5.839 (1,99%) |
+
+**PostgreSQL**
+
+| Người dùng | Kịch bản | Throughput (req/s) | P95 (ms) | P99 (ms) | Request lỗi |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 10 | `late-valid` | 6,56 | 31,38 | 51,15 | 0 |
+| 10 | `no-solution` | 6,57 | 31,39 | 55,22 | 0 |
+| 50 | `late-valid` | 32,78 | 33,37 | 42,33 | 0 |
+| 50 | `no-solution` | 32,81 | 30,01 | 37,71 | 0 |
+| 100 | `late-valid` | 55,32 | 440,12 | 528,86 | 0 |
+| 100 | `no-solution` | 57,03 | 356,75 | 422,08 | 0 |
+
+Ở 10 người dùng, throughput thay đổi dưới **1,1%**, P95 giảm khoảng **22%**, còn P99 tăng **11–17%**. Ở 50 người dùng, throughput tăng **2,88–3,86%** và P99 giảm khoảng **95%**. Ở 100 người dùng, throughput thành công tăng **64,63%** với `late-valid` và **79,37%** với `no-solution`; P95 giảm tương ứng **88,14%** và **91,37%**.
 
 Cả 196 lỗi SQLite trong cửa sổ đo đều là **`HTTP_503:DATABASE_BUSY`**. Có thêm **72 lỗi cùng mã** trong warm-up ở 100 người dùng. PostgreSQL có **0 lỗi** trong cả warm-up lẫn **34.389 request** đo được. Không phát hiện user nào có nhiều yêu cầu `ACTIVE` hoặc ứng viên nào thiếu hay trùng yêu cầu sau các lượt đo.
 

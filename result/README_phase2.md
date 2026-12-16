@@ -1,4 +1,4 @@
-# MatchMate — Cải tiến kiến trúc và kết quả kiểm chứng
+# MatchMate - Cải tiến kiến trúc và kết quả kiểm chứng
 
 Tài liệu trình bày quá trình cải tiến backend tìm kèo cầu lông MatchMate, từ bản Phase 1 dùng SQLite đến bản modular monolith dùng PostgreSQL. Mục tiêu của nhóm là tăng khả năng xử lý tải ghi đồng thời, giữ đúng quy tắc đặt chỗ và hoàn thiện cách triển khai, bảo vệ, phục hồi hệ thống.
 
@@ -120,7 +120,7 @@ Migration Alembic được chạy trước API để kiểm soát phiên bản s
 
 #### Điều kiện so sánh
 
-Benchmark A/C so sánh **A — Phase 1 SQLite tại `859df13`** với **C — bản PostgreSQL tại `e69a21e`**. Hai bản chạy xen kẽ trong cùng phiên Kaggle, quota tương đương 4 CPU, giới hạn RAM 30 GiB, một Uvicorn worker. API, DB và Locust chạy cùng máy. Mỗi lần có 15 giây warm-up và 60 giây đo, ở các mức 10, 50 và 100 người dùng ảo.
+Benchmark A/C so sánh **A - Phase 1 SQLite tại `859df13`** với **C - bản PostgreSQL tại `e69a21e`**. Hai bản chạy xen kẽ trong cùng phiên Kaggle, quota tương đương 4 CPU, giới hạn RAM 30 GiB, một Uvicorn worker. API, DB và Locust chạy cùng máy. Mỗi lần có 15 giây warm-up và 60 giây đo, ở các mức 10, 50 và 100 người dùng ảo.
 
 Read/Lifecycle có một cặp A/C cho mỗi cấu hình. Matching có ba lượt mỗi bản cho mỗi cấu hình, với 24 ứng viên cố định trên sân riêng của từng người dùng. Benchmark gọi trực tiếp FastAPI để đối chiếu ứng dụng và DB. Kết quả qua Nginx HTTPS được nghiệm thu ở phần 6.2. [Thiết kế phép đo](bao-cao-benchmark-postgresql.md#1-thiết-kế-phép-đo)
 
@@ -128,16 +128,16 @@ Read/Lifecycle có một cặp A/C cho mỗi cấu hình. Matching có ba lượ
 
 #### Lifecycle hoàn thành được tải ghi cao hơn
 
-- **10 người dùng** — throughput tăng từ **28,88 lên 30,96 req/s**, tương ứng **7,2%**. P95 giảm từ **130 xuống 51 ms**, tương ứng **60,77%**. Cả hai bản có 0 lỗi trong cửa sổ đo.
-- **50 người dùng** — bản SQLite dừng tại warm-up với 28 request lỗi. PostgreSQL hoàn thành cửa sổ đo, đạt **59,57 req/s**, p95 **820 ms**, 0 lỗi.
-- **100 người dùng** — bản SQLite gặp timeout tại login trong cả lượt đầu và lượt thử lại. PostgreSQL hoàn thành cửa sổ đo, đạt **60,03 req/s**, p95 **1.900 ms**, 0 lỗi.
+- **10 người dùng** - throughput tăng từ **28,88 lên 30,96 req/s**, tương ứng **7,2%**. P95 giảm từ **130 xuống 51 ms**, tương ứng **60,77%**. Cả hai bản có 0 lỗi trong cửa sổ đo.
+- **50 người dùng** - bản SQLite dừng tại warm-up với 28 request lỗi. PostgreSQL hoàn thành cửa sổ đo, đạt **59,57 req/s**, p95 **820 ms**, 0 lỗi.
+- **100 người dùng** - bản SQLite gặp timeout tại login trong cả lượt đầu và lượt thử lại. PostgreSQL hoàn thành cửa sổ đo, đạt **60,03 req/s**, p95 **1.900 ms**, 0 lỗi.
 
 Đóng góp thể hiện ở khả năng hoàn tất bài tải Lifecycle tại 50 và 100 người dùng. Tỷ lệ tăng throughput ở hai mức này để trống vì bản SQLite thiếu cửa sổ đo hợp lệ. Khi tăng PostgreSQL từ 50 lên 100 người dùng, throughput gần như chững lại và p95 tăng, cho thấy cấu hình đo đã xuất hiện giới hạn. [Kết quả Lifecycle](bao-cao-benchmark-postgresql.md#3-lifecycle) · [Dữ liệu từng lượt](read_lifecycle/results.json)
 
 #### Matching cải thiện rõ ở 100 người dùng
 
-- **Nhóm hợp lệ ở cuối danh sách (`late-valid`)** — throughput thành công tăng **33,60 → 55,32 req/s**, tương ứng **64,63%**. P95 giảm **3.711,70 → 440,12 ms**, tương ứng **88,14%**.
-- **Không có nhóm hợp lệ (`no-solution`)** — throughput thành công tăng **31,79 → 57,03 req/s**, tương ứng **79,37%**. P95 giảm **4.133,81 → 356,75 ms**, tương ứng **91,37%**. Phản hồi hợp lệ của kịch bản này chứa `suggestion=null`.
+- **Nhóm hợp lệ ở cuối danh sách (`late-valid`)** - throughput thành công tăng **33,60 → 55,32 req/s**, tương ứng **64,63%**. P95 giảm **3.711,70 → 440,12 ms**, tương ứng **88,14%**.
+- **Không có nhóm hợp lệ (`no-solution`)** - throughput thành công tăng **31,79 → 57,03 req/s**, tương ứng **79,37%**. P95 giảm **4.133,81 → 356,75 ms**, tương ứng **91,37%**. Phản hồi hợp lệ của kịch bản này chứa `suggestion=null`.
 - Qua sáu lượt ở 100 người dùng, SQLite có **196 lỗi `503 DATABASE_BUSY`** trong cửa sổ đo, còn PostgreSQL có **0 lỗi**. PostgreSQL cũng có 0 lỗi trong toàn bộ **34.389 request** đo được của bài Matching.
 
 Ở 50 người dùng, throughput Matching tăng khoảng **2,88–3,86%**, p95 giảm khoảng **80,45–84,93%**. Ở 10 người dùng, throughput thay đổi dưới 1,1%, p95 giảm khoảng 22%, trong khi p99 tăng 11–17%. Lợi ích quan sát được rõ hơn khi tải tăng. [Kết quả Matching](bao-cao-benchmark-postgresql.md#4-matching) · [CSV đối chiếu](matching/comparison.csv)
@@ -168,11 +168,11 @@ Client → Nginx HTTPS → FastAPI → PostgreSQL
 
 #### Triển khai và bảo vệ cổng vào
 
-- **Khởi động có kiểm soát** — Compose chờ PostgreSQL sẵn sàng, chạy Alembic thành công rồi mới khởi động API. API và migration dùng cùng image.
-- **HTTPS và mạng nội bộ** — demo qua HTTPS đạt các luồng đăng ký, đăng nhập, Matching và vòng đời Sessions. Cổng API và DB nằm trong mạng nội bộ của stack.
-- **Rate limiting** — Nginx giới hạn theo IP với các nhóm login/register, ghi nghiệp vụ và đọc danh sách. Trong smoke test PostgreSQL ngày 06/12, các đợt gửi dồn có **11/15** lượt đăng nhập, **37/60** lệnh Matching và **44/100** lượt tìm sân nhận `429`, kèm `Retry-After: 6` và mã tương quan.
-- **Giới hạn đầu vào** — request vượt body limit nhận `413`. `/metrics` qua ingress nhận `404`. Backend xác thực và kiểm quyền chủ kèo/chủ lượt trước thao tác thay đổi dữ liệu.
-- **Theo dõi và bảo vệ dữ liệu nhạy cảm** — request ID khớp giữa response, log Nginx và log API. Các giá trị thử nghiệm nhạy cảm được kiểm tra đã được loại khỏi log và phản hồi lỗi. Diễn tập đổi khóa JWT xác nhận token cũ nhận `401`, token mới nhận `200`.
+- **Khởi động có kiểm soát** - Compose chờ PostgreSQL sẵn sàng, chạy Alembic thành công rồi mới khởi động API. API và migration dùng cùng image.
+- **HTTPS và mạng nội bộ** - demo qua HTTPS đạt các luồng đăng ký, đăng nhập, Matching và vòng đời Sessions. Cổng API và DB nằm trong mạng nội bộ của stack.
+- **Rate limiting** - Nginx giới hạn theo IP với các nhóm login/register, ghi nghiệp vụ và đọc danh sách. Trong smoke test PostgreSQL ngày 06/12, các đợt gửi dồn có **11/15** lượt đăng nhập, **37/60** lệnh Matching và **44/100** lượt tìm sân nhận `429`, kèm `Retry-After: 6` và mã tương quan.
+- **Giới hạn đầu vào** - request vượt body limit nhận `413`. `/metrics` qua ingress nhận `404`. Backend xác thực và kiểm quyền chủ kèo/chủ lượt trước thao tác thay đổi dữ liệu.
+- **Theo dõi và bảo vệ dữ liệu nhạy cảm** - request ID khớp giữa response, log Nginx và log API. Các giá trị thử nghiệm nhạy cảm được kiểm tra đã được loại khỏi log và phản hồi lỗi. Diễn tập đổi khóa JWT xác nhận token cũ nhận `401`, token mới nhận `200`.
 
 Các phản hồi `429` chứng minh cổng vào thực thi chính sách giới hạn. Số request được nhận ở đợt gửi dồn phụ thuộc tốc độ gửi, burst và thời gian chạy. [Nghiệm thu HTTPS và rate limit](../docs/Implementation/phase4-member3.md#demo-qua-https) · [Cấu hình Nginx](../deploy/nginx/nginx.conf)
 
