@@ -1,7 +1,5 @@
 # Benchmark MatchMate · Phase 1 SQLite và bản hiện tại PostgreSQL
 
-Ngày 10/12/2026 · Read, Lifecycle và Matching qua HTTP trên Kaggle CPU.
-
 ## Kết luận
 
 - **Read giữ gần nguyên thông lượng, với độ trễ cao hơn.** Ở 10, 50 và 100 người dùng ảo, chênh lệch throughput giữa hai bản dưới **0,5%**. P95 của bản PostgreSQL cao hơn **28–61%**, tương ứng tăng **4–38 ms** trong bài đo.
@@ -12,7 +10,7 @@ Ngày 10/12/2026 · Read, Lifecycle và Matching qua HTTP trên Kaggle CPU.
 
 ## 1. Thiết kế phép đo
 
-**A** là repo Phase 1 `859df1345a6d5034d2202823232f219f34f87ab4` dùng SQLite. **C** là repo `e69a21e4e1ed47dcb98243ea4a15049aeecd427c` dùng PostgreSQL 17.12. Mỗi notebook chạy A và C xen kẽ trong cùng phiên Kaggle. Read/Lifecycle và Matching chạy thành hai bài đo riêng. Hai môi trường ghi quota tương đương **4 CPU**, giới hạn RAM **30 GiB**, một Uvicorn worker và cùng máy chạy API, database và Locust.
+**A** là repo Phase 1 dùng SQLite. **C** là repo Phase 2 dùng PostgreSQL 17.12. Mỗi notebook chạy A và C xen kẽ trong cùng phiên Kaggle. Read/Lifecycle và Matching chạy thành hai bài đo riêng. Hai môi trường ghi quota tương đương **4 CPU**, giới hạn RAM **30 GiB**, một Uvicorn worker và cùng máy chạy API, database và Locust.
 
 Cả hai bài có mức **10/50/100 người dùng ảo**, tốc độ tăng tải **2/5/10 người dùng/giây**, **15 giây warm-up**, **60 giây đo** và DB mới mỗi lần thử. Read/Lifecycle chạy **một cặp A/C cho mỗi cấu hình**, dùng chung môi trường Python, task Locust và seed 42. Hash dữ liệu seed khớp ở cả sáu cặp. Matching chạy **ba lượt mỗi bản cho mỗi cấu hình**, cấp token trước và tạo **24 ứng viên cố định mỗi người dùng**, trên sân riêng. Phần trăm thay đổi lấy SQLite làm mốc.
 
@@ -86,14 +84,10 @@ Cả 196 lỗi SQLite trong cửa sổ đo đều là **`HTTP_503:DATABASE_BUSY`
 
 ## 5. Giải thích nguyên nhân và giới hạn kết luận
 
-**Tranh chấp ghi giải thích một phần mức chênh tải cao.** SQLite mở giao dịch ghi bằng `BEGIN IMMEDIATE`, nên các thao tác ghi trên những kèo, sân hoặc người dùng khác nhau vẫn phải chia sẻ quyền ghi của cùng DB. PostgreSQL khóa các hàng theo tài nguyên nghiệp vụ, cho phép các thao tác trên tài nguyên khác nhau tiến hành đồng thời. Việc lỗi Matching trên SQLite đều có mã `DATABASE_BUSY` phù hợp với cơ chế này. Lỗi Lifecycle 100 người dùng xảy ra ở bước login, nên lượt đó chưa kiểm chứng khả năng chịu tải của giao dịch đặt kèo ở 100 người dùng. [Unit of Work](../src/common/unit_of_work.py) · [Thiết kế khóa PostgreSQL](../docs/Implementation/phase3-member1.md#booking-locks)
+**Tranh chấp ghi giải thích một phần mức chênh tải cao.** SQLite mở giao dịch ghi bằng `BEGIN IMMEDIATE`, nên các thao tác ghi trên những kèo, sân hoặc người dùng khác nhau vẫn phải chia sẻ quyền ghi của cùng DB. PostgreSQL khóa các hàng theo tài nguyên nghiệp vụ, cho phép các thao tác trên tài nguyên khác nhau tiến hành đồng thời. Việc lỗi Matching trên SQLite đều có mã `DATABASE_BUSY` phù hợp với cơ chế này. Lỗi Lifecycle 100 người dùng xảy ra ở bước login, nên lượt đó chưa kiểm chứng khả năng chịu tải của giao dịch đặt kèo ở 100 người dùng.
 
 **Matching cũng đổi chi phí chọn nhóm.** Hàm first-valid trên bản mới có thể loại ứng viên hoặc nhóm con không hợp lệ sớm rồi giữ nguyên phép kiểm nhóm đầy đủ. Điều này phù hợp với hai kịch bản nhóm hợp lệ xuất hiện muộn và không có lời giải. Bài HTTP đo cả truy vấn, transaction và thuật toán, nên không tách được số phần trăm cải thiện riêng của từng thành phần. Mỗi người dùng có sân riêng với 24 ứng viên. Kết quả mô tả yêu cầu chạy đồng thời trên các tập ứng viên độc lập. [Hàm chọn nhóm](../src/modules/matching/rules.py) · [Môi trường và cấu hình Matching](matching/environment.json)
 
 **Đường đọc có chi phí khác.** PostgreSQL là tiến trình DB riêng và đường đọc đi qua pool kết nối cùng transaction đọc. Điều đó có thể góp phần vào chênh lệch latency so với SQLite nhúng. Bài đo chưa có số liệu tách riêng chi phí pool, truy vấn, CPU và I/O để xác định mức đóng góp. [Kết nối DB](../src/common/database.py) · [Unit of Work](../src/common/unit_of_work.py)
 
 Các kết quả trên là so sánh **toàn bộ bản Phase 1 với toàn bộ bản hiện tại**. Read/Lifecycle chỉ có một cặp mỗi cấu hình nên chưa đo được mức dao động giữa các lượt. Matching có ba lượt mỗi cấu hình. Các p95 và p99 Matching trong báo cáo là trung bình percentile từng lượt và có tính thời gian của request lỗi. Chỉ số hoàn thành và lỗi được đọc theo đúng cửa sổ đo. [Kết quả gốc Read/Lifecycle](read_lifecycle/results.json) · [Kết quả gốc Matching](matching/results.json)
-
-## Phạm vi chốt khi bàn giao ngày 11/12/2026
-
-Leader chọn bàn giao kết quả A/C hiện có. Biến thể B chưa được đo, vì vậy báo cáo không tách được phần cải thiện riêng do refactor trên SQLite. Các bài đo bổ sung trong kế hoạch ban đầu tiếp tục là hướng thử nghiệm sau. Cấu hình Compose hợp nhất ngày 11/12 được kiểm tra chức năng và vận hành riêng, chưa tạo ra số đo hiệu năng Kaggle mới. Audit giữ ở mức đề xuất, nên số liệu chưa bao gồm chi phí ghi audit.

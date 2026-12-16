@@ -72,13 +72,13 @@ Nhóm tách đường đọc tìm kèo vào Discovery và đường ghi nhu cầ
 
 Thuật toán chọn nhóm được đưa vào pure function `find_group()` trong module Matching. Hàm nhận record Python và trả gợi ý hoặc `None`, giúp kiểm thử thuật toán độc lập với HTTP và DB. Quy tắc chọn nhóm hợp lệ đầu tiên đã có từ bản cũ. Đóng góp mới là tách trách nhiệm và tối ưu việc tìm kiếm.
 
-Trong mã hiện tại, service gọi trực tiếp `rules.find_group()`. Mức áp dụng Strategy thể hiện ở việc tách thuật toán thành một đơn vị riêng. [Thuật toán Matching](src/modules/matching/rules.py) · [Kiểm thử thuật toán](tests/matching/test_strategy.py)
+Trong mã hiện tại, service gọi trực tiếp `rules.find_group()`. Mức áp dụng Strategy thể hiện ở việc tách thuật toán thành một đơn vị riêng. [Thuật toán Matching](src/modules/matching/rules.py)
 
 ### 4.3. Chuẩn hóa Service Layer, Unit of Work và Ports & Adapters
 
 Service sở hữu thời điểm mở transaction và commit. Dependency tập trung vào lắp ghép. Các repository tham gia một use case dùng chung session và transaction. Sessions gọi port `MatchingRequestWriter` để đóng nhu cầu trùng lịch, được nối với adapter SQLAlchemy ở dependency.
 
-Repository, Unit of Work, DTO, DI và các port là các pattern được kế thừa rồi áp dụng nhất quán hơn. Architecture checker kiểm tra import giữa các tầng, truy cập phần nội bộ của module và vòng phụ thuộc giữa module. [Ports](src/common/ports.py) · [Wiring Sessions](src/modules/sessions/dependencies.py) · [Architecture checker](scripts/check_architecture.py)
+Repository, Unit of Work, DTO, DI và các port là các pattern được kế thừa rồi áp dụng nhất quán hơn. Architecture checker kiểm tra import giữa các tầng, truy cập phần nội bộ của module và vòng phụ thuộc giữa module. [Ports](src/common/ports.py) · [Wiring Sessions](src/modules/sessions/dependencies.py)
 
 ### 4.4. Reverse Proxy và Rate Limiting tại ingress
 
@@ -94,7 +94,7 @@ Trên PostgreSQL, nhóm dùng row-level locking để serialize các thao tác c
 - **Duyệt người chơi** khóa session trước rồi khóa người chơi, đọc lại trạng thái và thời gian, kiểm quyền, điều kiện tham gia, sức chứa và lịch chồng trước khi cập nhật.
 - **Hủy kèo** khóa session và các người dùng liên quan theo thứ tự ID để áp dụng locking protocol thống nhất.
 
-Write transaction dùng `READ COMMITTED`. Read transaction dùng `REPEATABLE READ, READ ONLY` để các truy vấn trong một thao tác đọc có cùng snapshot. Các DB constraint tiếp tục giữ tính hợp lệ của dữ liệu. [Unit of Work](src/common/unit_of_work.py) · [Locking protocol](docs/Implementation/phase3-member1.md#booking-locks)
+Write transaction dùng `READ COMMITTED`. Read transaction dùng `REPEATABLE READ, READ ONLY` để các truy vấn trong một thao tác đọc có cùng snapshot. Các DB constraint tiếp tục giữ tính hợp lệ của dữ liệu. [Unit of Work](src/common/unit_of_work.py) ·
 
 ### 5.2. Đảm bảo atomicity giữa booking và đóng Matching
 
@@ -122,39 +122,9 @@ Read/Lifecycle có một cặp A/C cho mỗi cấu hình. Matching có ba lượ
 
 `req/s` là số request thành công mỗi giây. P95 là mốc độ trễ mà khoảng 95% request có thời gian đáp ứng thấp hơn hoặc bằng mốc đó. Các số Matching dưới đây là trung bình kết quả của ba lượt.
 
-#### Lifecycle hoàn thành được tải ghi cao hơn
-
-- **10 người dùng** - throughput tăng từ **28,88 lên 30,96 req/s**, tương ứng **7,2%**. P95 giảm từ **130 xuống 51 ms**, tương ứng **60,77%**. Cả hai bản có 0 lỗi trong cửa sổ đo.
-- **50 người dùng** - bản SQLite dừng tại warm-up với 28 request lỗi. PostgreSQL hoàn thành cửa sổ đo, đạt **59,57 req/s**, p95 **820 ms**, 0 lỗi.
-- **100 người dùng** - bản SQLite gặp timeout tại login trong cả lượt đầu và lượt thử lại. PostgreSQL hoàn thành cửa sổ đo, đạt **60,03 req/s**, p95 **1.900 ms**, 0 lỗi.
-
-Đóng góp thể hiện ở khả năng hoàn tất bài tải Lifecycle tại 50 và 100 người dùng. Tỷ lệ tăng throughput ở hai mức này để trống vì bản SQLite thiếu cửa sổ đo hợp lệ. Khi tăng PostgreSQL từ 50 lên 100 người dùng, throughput gần như chững lại và p95 tăng, cho thấy cấu hình đo đã xuất hiện giới hạn. [Kết quả Lifecycle](result/bao-cao-benchmark-postgresql.md#3-lifecycle) · [Dữ liệu từng lượt](result/read_lifecycle/results.json)
-
-#### Matching cải thiện rõ ở 100 người dùng
-
-- **Nhóm hợp lệ ở cuối danh sách (`late-valid`)** - throughput thành công tăng **33,60 → 55,32 req/s**, tương ứng **64,63%**. P95 giảm **3.711,70 → 440,12 ms**, tương ứng **88,14%**.
-- **Không có nhóm hợp lệ (`no-solution`)** - throughput thành công tăng **31,79 → 57,03 req/s**, tương ứng **79,37%**. P95 giảm **4.133,81 → 356,75 ms**, tương ứng **91,37%**. Phản hồi hợp lệ của kịch bản này chứa `suggestion=null`.
-- Qua sáu lượt ở 100 người dùng, SQLite có **196 lỗi `503 DATABASE_BUSY`** trong cửa sổ đo, còn PostgreSQL có **0 lỗi**. PostgreSQL cũng có 0 lỗi trong toàn bộ **34.389 request** đo được của bài Matching.
-
-Ở 50 người dùng, throughput Matching tăng khoảng **2,88-3,86%**, p95 giảm khoảng **80,45-84,93%**. Ở 10 người dùng, throughput thay đổi dưới 1,1%, p95 giảm khoảng 22%, trong khi p99 tăng 11-17%. Lợi ích quan sát được rõ hơn khi tải tăng. [Kết quả Matching](result/bao-cao-benchmark-postgresql.md#4-matching) · [CSV đối chiếu](result/matching/comparison.csv)
-
-#### Read có throughput gần như giữ nguyên, latency tăng
-
-Ở 100 người dùng, throughput thay đổi **65,47 → 65,20 req/s**, còn p95 tăng **62 → 100 ms**. Qua ba mức tải, chênh lệch throughput dưới 0,5%, p95 tăng khoảng 28-61%. Cả hai bản hoàn thành bài Read với 0 lỗi trong cửa sổ đo. Chi phí DB riêng tiến trình, pool và read transaction có thể góp phần vào chênh lệch latency, cần phép đo thành phần để xác định mức đóng góp. [Kết quả Read](result/bao-cao-benchmark-postgresql.md#2-read) · [CSV Read/Lifecycle](result/read_lifecycle/comparison.csv)
-
-#### Tính đúng đắn đi cùng kết quả tải
-
-Các lần kiểm tra sau benchmark hoàn tất ghi nhận dữ liệu thỏa các invariant được kiểm. Trong đợt nghiệm thu concurrency PostgreSQL, **2.004 ca** đạt, gồm 1.000 lần hai lệnh duyệt tranh chỗ cuối, 1.000 lần duyệt cùng người chơi vào hai lịch chồng và bốn lifecycle test case bổ sung. Kết quả ghi nhận 0 lượt vượt sức chứa, 0 lịch `ACCEPTED` chồng nhau và 0 timeout hạ tầng trong đợt này.
-
-Kiểm thử HTTP trên SQLite và PostgreSQL còn chủ động gây lỗi trước và sau bước đóng Matching, rồi đọc bằng session mới để xác nhận cả quyết định duyệt và yêu cầu Matching được rollback. [Nghiệm thu concurrency và rollback](docs/Implementation/phase4-member1.md)
-
-#### Phạm vi diễn giải kết quả
-
-Số đo A/C phản ánh tổng hợp thay đổi ứng dụng, transaction, thuật toán và DB. Việc đo riêng biến thể refactor trên SQLite sẽ giúp xác định đóng góp từng phần, nhưng biến thể này chưa có trong kết quả bàn giao. Read/Lifecycle có một cặp mỗi cấu hình, Matching có ba lượt. P95 và p99 Matching là trung bình percentile từng lượt, bao gồm thời gian request lỗi. Workload có thời gian chờ giữa các thao tác, nên throughput ghi nhận gắn với cấu hình bài đo.
+Chi tiết tại [Benchmark](result/bao-cao-benchmark-postgresql.md)
 
 ### 6.2. Deployment, security và recovery
-
-Phần này trình bày các kiểm chứng chức năng và vận hành, dùng luồng triển khai sau.
 
 ```text
 Client → Nginx HTTPS → FastAPI → PostgreSQL
@@ -165,12 +135,8 @@ Client → Nginx HTTPS → FastAPI → PostgreSQL
 #### Deployment và security tại ingress
 
 - **Khởi động có kiểm soát** - Compose chờ PostgreSQL sẵn sàng, chạy Alembic thành công rồi mới khởi động API. API và migration dùng cùng image.
-- **HTTPS và mạng nội bộ** - demo qua HTTPS đạt các luồng đăng ký, đăng nhập, Matching và vòng đời Sessions. Cổng API và DB nằm trong mạng nội bộ của stack.
 - **Rate limiting** - Nginx giới hạn theo IP với các nhóm login/register, ghi nghiệp vụ và đọc danh sách. Trong smoke test PostgreSQL, các đợt gửi dồn có **11/15** lượt đăng nhập, **37/60** lệnh Matching và **44/100** lượt tìm sân nhận `429`, kèm `Retry-After: 6` và correlation ID.
 - **Body size limit** - request vượt body limit nhận `413`. `/metrics` qua ingress nhận `404`. Backend xác thực và kiểm quyền chủ kèo/chủ lượt trước thao tác thay đổi dữ liệu.
-- **Theo dõi và bảo vệ dữ liệu nhạy cảm** - request ID khớp giữa response, log Nginx và log API. Các giá trị thử nghiệm nhạy cảm được kiểm tra đã được loại khỏi log và phản hồi lỗi. Diễn tập đổi khóa JWT xác nhận token cũ nhận `401`, token mới nhận `200`.
-
-Các phản hồi `429` chứng minh cổng vào thực thi chính sách giới hạn. Số request được nhận ở đợt gửi dồn phụ thuộc tốc độ gửi, burst và thời gian chạy. [Nghiệm thu HTTPS và rate limit](docs/Implementation/phase4-member3.md#demo-qua-https) · [Cấu hình Nginx](deploy/nginx/nginx.conf)
 
 #### Backup, restore DB và rollback image
 
@@ -178,10 +144,6 @@ Các phản hồi `429` chứng minh cổng vào thực thi chính sách giới 
 
 Trong đợt này, lệnh backup mất **0,312 giây**, lệnh restore mất **0,256 giây**, gồm chi phí gọi Docker. Số đo restore chỉ bao phủ lệnh restore trên dữ liệu mẫu. Diễn tập ngắt PostgreSQL bằng `SIGKILL` ghi nhận `/health` trả `200`, `/ready` trả `503`, phát hiện sau **4,503 giây** và `/ready` trở lại `200` sau **6,199 giây**, tính từ khi bắt đầu ngắt DB.
 
-Đợt kiểm thêm mất kết nối tới DB khi transaction duyệt đã cập nhật dữ liệu và đang ở sát commit. Sau DB phục hồi, kết nối mới xác nhận lượt tham gia vẫn `PENDING`, Matching vẫn `ACTIVE`. Bằng chứng này kiểm tra được atomicity của hai thay đổi trong tình huống sự cố đã diễn tập. Nhóm cũng tạo lại API bằng image dự phòng tương thích schema, chạy đạt demo HTTPS rồi chuyển lại image ứng viên. [Nghiệm thu tích hợp](docs/Implementation/phase4-final.md) · [Diễn tập mất DB và rollback](docs/Implementation/phase4-member2.md#diễn-tập-mất-postgresql-và-quay-lui-image)
+Đợt kiểm thêm mất kết nối tới DB khi transaction duyệt đã cập nhật dữ liệu và đang ở sát commit. Sau DB phục hồi, kết nối mới xác nhận lượt tham gia vẫn `PENDING`, Matching vẫn `ACTIVE`. Bằng chứng này kiểm tra được atomicity của hai thay đổi trong tình huống sự cố đã diễn tập. Nhóm cũng tạo lại API bằng image dự phòng tương thích schema, chạy đạt demo HTTPS rồi chuyển lại image ứng viên.
 
-Phạm vi phục hồi đã kiểm là môi trường cục bộ với dữ liệu nhỏ. Restore sang máy khác, lịch backup tự động và mục tiêu RPO/RTO vận hành cần nghiệm thu tiếp. Audit thao tác ghi được bàn giao ở mức đề xuất. [Phạm vi bàn giao](docs/Implementation/phase4-final.md#hiệu-năng-và-audit)
-
-#### Integration test
-
-Báo cáo tích hợp ghi nhận **520 test đạt, 0 lỗi, 0 bỏ qua**, bao gồm SQLite và PostgreSQL thực. Ruff lint, format và architecture checker đạt. Đây là kết quả integration regression test được ghi nhận riêng với đợt 2.004 concurrency test case. [Báo cáo integration test](docs/Implementation/phase4-final.md#kiểm-thử-chức-năng-và-bảo-mật)
+Phạm vi phục hồi đã kiểm là môi trường cục bộ với dữ liệu nhỏ. Restore sang máy khác, lịch backup tự động và mục tiêu RPO/RTO vận hành cần nghiệm thu tiếp. Audit thao tác ghi được bàn giao ở mức đề xuất.
